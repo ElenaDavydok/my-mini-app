@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#ffffff">
-  <meta name="description" content="Контроль подписок: список, ближайшие списания, сумма в год и сумма списаний за текущий или следующий месяц.">
+  <meta name="description" content="Контроль подписок: список, ближайшие списания, стоимость за год и сумма списаний за текущий или следующий месяц.">
   <title>Все подписки под контролем</title>
   <style>
     :root {
@@ -1063,11 +1063,11 @@
     </div>
     <div class="stats">
       <div class="stat-card stat-count">
-        <span class="stat-label">Всего активных подписок</span>
+        <span class="stat-label">Активных подписок</span>
         <span id="activeCount" class="stat-value">0</span>
       </div>
       <div class="stat-card stat-year">
-        <span class="stat-label">В год</span>
+        <span class="stat-label">Стоимость за год</span>
         <span id="yearSum" class="stat-value">—</span>
         <span id="yearCurrencyNote" class="stat-note" hidden>в разных валютах</span>
       </div>
@@ -1145,14 +1145,14 @@
         <div class="field">
           <label for="payment">Способ оплаты</label>
           <select id="payment" name="payment">
-            <option value="Карта МИР">Карта МИР</option>
+            <option value="Российская карта">Российская карта</option>
             <option value="Зарубежная карта">Зарубежная карта</option>
             <option value="Телефон">Телефон</option>
             <option value="Другое">Другое</option>
           </select>
         </div>
         <div class="field" id="paymentDetailField">
-          <label for="paymentDetail">Уточнение</label>
+          <label for="paymentDetail">Банк или сервис</label>
           <input id="paymentDetail" name="paymentDetail" type="text" autocomplete="off" maxlength="40" placeholder="ВТБ, Т-Банк, МТС…">
         </div>
         <div class="field">
@@ -1181,7 +1181,7 @@
       <p id="cardAmount" class="card-amount"></p>
       <dl class="card-facts">
         <div class="card-fact">
-          <dt>Дата следующего списания</dt>
+          <dt>Следующее списание</dt>
           <dd id="cardDate"></dd>
         </div>
         <div class="card-fact">
@@ -1215,12 +1215,12 @@
     // Демо-пример из 8 подписок: хранится в коде для образца и миграции старых данных,
     // при первом открытии не загружается — вместо него пустой экран с подсказкой.
     const START_SUBSCRIPTIONS = [
-      { id: "start-1", name: "иви", amount: 399, currency: "RUB", period: "monthly", note: "", nextDate: "2027-01-09", payment: "Карта МИР", paymentDetail: "ВТБ" },
-      { id: "start-2", name: "амедиатека", amount: 299, currency: "RUB", period: "monthly", note: "", nextDate: "2027-01-09", payment: "Карта МИР", paymentDetail: "Т-Банк" },
-      { id: "start-3", name: "2sub.movie", amount: 2400, currency: "RUB", period: "monthly", note: "", nextDate: "2027-07-29", payment: "Карта МИР", paymentDetail: "Альфа-Банк" },
+      { id: "start-1", name: "иви", amount: 399, currency: "RUB", period: "monthly", note: "", nextDate: "2027-01-09", payment: "Российская карта", paymentDetail: "ВТБ" },
+      { id: "start-2", name: "амедиатека", amount: 299, currency: "RUB", period: "monthly", note: "", nextDate: "2027-01-09", payment: "Российская карта", paymentDetail: "Т-Банк" },
+      { id: "start-3", name: "2sub.movie", amount: 2400, currency: "RUB", period: "monthly", note: "", nextDate: "2027-07-29", payment: "Российская карта", paymentDetail: "Альфа-Банк" },
       { id: "start-4", name: "syntx.ai", amount: 6.23, currency: "EUR", period: "monthly", note: "", nextDate: "2027-05-01", payment: "Зарубежная карта", paymentDetail: "" },
-      { id: "start-5", name: "ростелеком", amount: 600, currency: "RUB", period: "monthly", note: "", nextDate: "2026-12-24", payment: "Карта МИР", paymentDetail: "ВТБ" },
-      { id: "start-6", name: "плати по миру", amount: 1900, currency: "RUB", period: "monthly", note: "", nextDate: "2026-12-12", payment: "Карта МИР", paymentDetail: "Т-Банк", status: "archived" },
+      { id: "start-5", name: "ростелеком", amount: 600, currency: "RUB", period: "monthly", note: "", nextDate: "2026-12-24", payment: "Российская карта", paymentDetail: "ВТБ" },
+      { id: "start-6", name: "плати по миру", amount: 1900, currency: "RUB", period: "monthly", note: "", nextDate: "2026-12-12", payment: "Российская карта", paymentDetail: "Т-Банк", status: "archived" },
       { id: "start-7", name: "yazio", amount: 900, currency: "RUB", period: "monthly", note: "", nextDate: "2026-12-26", payment: "Телефон", paymentDetail: "МТС" },
       { id: "start-8", name: "нейронки", amount: 20, currency: "USD", period: "monthly", note: "", nextDate: "2027-01-10", payment: "Зарубежная карта", paymentDetail: "Visa" }
     ];
@@ -1231,19 +1231,20 @@
     const LEGACY_EDITS_KEY = "subscriptions_edits_v1";
     const THEME_KEY = "subscriptions_theme_v1";
 
-    const PAYMENT_CATEGORIES = ["Карта МИР", "Зарубежная карта", "Телефон", "Другое"];
+    const PAYMENT_CATEGORIES = ["Российская карта", "Зарубежная карта", "Телефон", "Другое"];
     const PAYMENT_PLACEHOLDERS = {
-      "Карта МИР": "ВТБ, Т-Банк, Альфа-Банк…",
+      "Российская карта": "ВТБ, Т-Банк, Альфа-Банк…",
       "Зарубежная карта": "Visa, Mastercard, зарубежный банк…",
       "Телефон": "МТС, Билайн, Мегафон…",
       "Другое": "Например, СБП…"
     };
     const LEGACY_PAYMENT_MAP = {
-      "Банковская карта RU (МИР)": "Карта МИР",
+      "Банковская карта RU (МИР)": "Российская карта",
+      "Карта МИР": "Российская карта",
       "Зарубежная карта (USD/EUR)": "Зарубежная карта",
       "Сим карта": "Телефон"
     };
-    const DEFAULT_PAYMENT = "Карта МИР";
+    const DEFAULT_PAYMENT = "Российская карта";
     const DEFAULT_CURRENCY = "RUB";
     const STATUS_ACTIVE = "active";
     const STATUS_ARCHIVED = "archived";
@@ -1897,7 +1898,7 @@
         if (!hasStoredList()) {
           const hint = document.createElement("p");
           hint.className = "empty-hint";
-          hint.textContent = "Добавь первую подписку";
+          hint.textContent = "Добавь первую — и увидишь, сколько уходит в месяц и когда следующее списание";
           empty.appendChild(hint);
         }
 
@@ -2050,7 +2051,7 @@
     let formReturnToCard = false;
 
     function updatePaymentPlaceholder() {
-      paymentDetailInput.placeholder = PAYMENT_PLACEHOLDERS[paymentInput.value] || "Введите уточнение";
+      paymentDetailInput.placeholder = PAYMENT_PLACEHOLDERS[paymentInput.value] || "Введите банк или сервис";
     }
 
     function resetForm() {
