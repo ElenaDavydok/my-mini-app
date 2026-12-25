@@ -1,0 +1,2572 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Контроль подписок: список, ближайшие списания, годовая сумма и траты в этом и следующем месяце.">
+  <title>Все подписки под контролем</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #ffffff;
+      --surface: #ffffff;
+      --text: #1d1d1f;
+      --muted: #636366;
+      --line: #e5e5ea;
+      --accent: #0066d6;
+      --accent-hover: #0057b8;
+      --focus-ring: #0066d6;
+      --danger: #d70015;
+      --danger-soft: #fef1f3;
+      --danger-soft-pressed: #fce8eb;
+      --status-today: #c4000f;
+      --status-soon: #a84a00;
+      --status-later: #0058b0;
+      --input-bg: #ffffff;
+      --input-border: #8e8e93;
+      --close-bg: #f2f2f7;
+      --hover: #f7f7fa;
+      --pressed: #e0e0e6;
+      --add-bg: #e9e9ee;
+      --add-hover: #e0e0e6;
+      --scroll-thumb: #c7c7cc;
+      --soft-bg: #eaf3ff;
+      --soft-border: #cfe3ff;
+      --soft-pressed: #c2dcff;
+      --soft-text: #0058b0;
+      --seg-bg: #e0e0e6;
+      --seg-active-bg: #ffffff;
+      --seg-active-text: #1d1d1f;
+      --seg-text: #5c5c61;
+      --backdrop: rgba(0, 0, 0, 0.35);
+    }
+
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #000000;
+      --surface: #1c1c1e;
+      --text: #f5f5f7;
+      --muted: #98989d;
+      --line: #2c2c2e;
+      --accent: #0071e3;
+      --accent-hover: #0062cc;
+      --focus-ring: #5ac8fa;
+      --danger: #ff453a;
+      --danger-soft: #331b1b;
+      --danger-soft-pressed: #2a1515;
+      --status-today: #ff6961;
+      --status-soon: #ff9f0a;
+      --status-later: #64d2ff;
+      --input-bg: #2c2c2e;
+      --input-border: #7a7a80;
+      --close-bg: #2c2c2e;
+      --hover: #2c2c2e;
+      --pressed: #303032;
+      --add-bg: #2c2c2e;
+      --add-hover: #3a3a3c;
+      --scroll-thumb: #48484a;
+      --soft-bg: #10263d;
+      --soft-border: #1f4064;
+      --soft-pressed: #264a70;
+      --soft-text: #5ac8fa;
+      --seg-bg: #1c1c1e;
+      --seg-active-bg: #48484a;
+      --seg-active-text: #f5f5f7;
+      --seg-text: #98989d;
+      --backdrop: rgba(0, 0, 0, 0.6);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { height: 100%; }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1.4;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 540px;
+      height: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex: 0 0 auto;
+    }
+
+    h1 {
+      flex: 1;
+      margin: 0;
+      font-size: 24px;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      text-wrap: balance;
+    }
+
+    .theme-toggle {
+      flex: 0 0 auto;
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--add-bg);
+      color: var(--text);
+      transition: background-color 0.15s ease;
+    }
+
+    .theme-toggle:hover { background: var(--add-hover); }
+    .theme-toggle:active { background: var(--pressed); }
+
+    .theme-toggle svg {
+      width: 20px;
+      height: 20px;
+      display: block;
+    }
+
+    .theme-toggle .icon-sun { display: none; }
+
+    html[data-theme="dark"] .theme-toggle .icon-moon { display: none; }
+    html[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+      gap: 10px;
+    }
+
+    .stat-card {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      min-width: 0;
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--add-bg);
+      color: var(--text);
+      font: inherit;
+      text-align: left;
+    }
+
+    .stat-count .stat-value {
+      font-size: 26px;
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-month {
+      grid-column: 1 / -1;
+    }
+
+    .stat-label {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .stat-value {
+      display: block;
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-sum-row {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 2px 6px;
+    }
+
+    .stat-year .stat-value {
+      font-size: 17px;
+      line-height: 1.3;
+      overflow-wrap: anywhere;
+    }
+
+    .stat-year .stat-note {
+      display: block;
+      margin-top: 4px;
+    }
+
+    .stat-month .stat-value {
+      font-size: 20px;
+      line-height: 1.25;
+      overflow-wrap: anywhere;
+    }
+
+    .stat-foot {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      flex-wrap: wrap;
+      gap: 6px 8px;
+      margin-top: 8px;
+    }
+
+    .stat-note {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.2;
+    }
+
+    .stat-card .stat-note[hidden] { display: none; }
+
+    .stat-period {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .period-toggle {
+      display: inline-flex;
+      gap: 2px;
+      padding: 2px;
+      border-radius: 9px;
+      background: var(--seg-bg);
+    }
+
+    .period-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 44px;
+      min-height: 32px;
+      padding: 0 10px;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--seg-text);
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1.25;
+    }
+
+    .period-btn::after {
+      content: "";
+      position: absolute;
+      inset: -6px 0;
+    }
+
+    .period-btn:hover:not(.active) { color: var(--text); }
+
+    .period-btn:active:not(.active) {
+      background: var(--seg-active-bg);
+      color: var(--seg-active-text);
+    }
+
+    .period-btn.active {
+      background: var(--seg-active-bg);
+      color: var(--seg-active-text);
+    }
+
+    .period-btn.active:active { background: var(--pressed); }
+
+    .upcoming { display: flex; flex-direction: column; gap: 6px; }
+
+    .section-title {
+      padding: 0 2px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .banner {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .banner[hidden] { display: none; }
+
+    .banner-empty {
+      margin: 0;
+      padding: 10px 12px;
+      border: 1px dashed var(--line);
+      border-radius: 14px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    .banner-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--add-bg);
+      color: var(--text);
+    }
+
+    .banner-content {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .banner-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .banner-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      line-height: 1.3;
+      font-weight: 600;
+    }
+
+    .banner-status::before {
+      content: "";
+      flex: 0 0 auto;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .banner-item.today .banner-status { color: var(--status-today); }
+    .banner-item.soon .banner-status { color: var(--status-soon); }
+
+    .banner-name {
+      min-width: 0;
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.3;
+      overflow-wrap: anywhere;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .app-icon {
+      flex: 0 0 auto;
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      color: #fff;
+      font-size: 17px;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 1px 2px rgba(0, 0, 0, 0.12);
+      user-select: none;
+    }
+
+    .app-icon.banner-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      font-size: 14px;
+    }
+
+    .banner-amount {
+      flex: 0 0 auto;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .list-card {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: transparent;
+      border: 0;
+      border-radius: 0;
+    }
+
+    .list {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 2px 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      background: transparent;
+    }
+
+    .row {
+      flex: 0 0 auto;
+      width: 100%;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px 14px;
+      border: 0;
+      border-radius: 12px;
+      background: transparent;
+      color: inherit;
+      text-align: left;
+      transition: background-color 0.15s ease;
+    }
+
+    .row:hover { background: var(--hover); }
+    .row:active { background: var(--pressed); }
+
+    .row .app-icon { margin-top: 1px; }
+
+    .row-content {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+    }
+
+    .name {
+      max-width: 100%;
+      min-width: 0;
+      font-weight: 600;
+      line-height: 1.3;
+      overflow-wrap: anywhere;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .row-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 6px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.3;
+    }
+
+    .row-date { white-space: nowrap; }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      max-width: 100%;
+      padding: 1px 6px;
+      border-radius: 6px;
+      background: var(--add-bg);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.35;
+      white-space: nowrap;
+    }
+
+    .status-badge.today { color: var(--status-today); }
+    .status-badge.soon { color: var(--status-soon); }
+    .status-badge.later { color: var(--status-later); }
+
+    .row-side {
+      flex: 0 0 auto;
+      max-width: 46%;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 3px;
+      text-align: right;
+    }
+
+    .amount {
+      font-size: 17px;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .payment {
+      max-width: 100%;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.3;
+      overflow-wrap: anywhere;
+    }
+
+    .row-note {
+      max-width: 100%;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+
+    .empty {
+      margin: auto 0;
+      padding: 28px 16px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .empty p { margin: 0; color: var(--text); }
+    .empty p.empty-hint { margin: 8px 0 0; color: var(--muted); font-size: 14px; }
+
+    button,
+    summary {
+      font: inherit;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: rgba(0, 0, 0, 0.08);
+      cursor: pointer;
+    }
+
+    html[data-theme="dark"] button,
+    html[data-theme="dark"] summary {
+      -webkit-tap-highlight-color: rgba(255, 255, 255, 0.12);
+    }
+
+    button:disabled,
+    input:disabled,
+    select:disabled,
+    textarea:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .add-btn {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 44px;
+      margin: 0;
+      padding: 10px 14px;
+      border: 1px solid var(--soft-border);
+      border-radius: 12px;
+      background: var(--soft-bg);
+      color: var(--soft-text);
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.3;
+      transition: background-color 0.15s ease;
+    }
+
+    .add-btn:hover { background: var(--soft-border); }
+    .add-btn:active { background: var(--soft-pressed); }
+
+    .add-btn.accent {
+      border-color: transparent;
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .add-btn.accent:hover,
+    .add-btn.accent:active { background: var(--accent-hover); }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: var(--backdrop);
+    }
+
+    .modal-backdrop[hidden] { display: none; }
+
+    .modal {
+      position: relative;
+      width: min(100%, 460px);
+      max-height: calc(100vh - 32px);
+      max-height: calc(100dvh - 32px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 22px 18px 18px;
+      border-radius: 16px;
+      background: var(--surface);
+    }
+
+    .modal:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    .modal h2 {
+      margin: 0 48px 16px 0;
+      font-size: 20px;
+      text-wrap: balance;
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      border: 1px solid var(--input-border);
+      border-radius: 50%;
+      background: var(--close-bg);
+      color: var(--text);
+      transition: background-color 0.15s ease;
+    }
+
+    .modal-close svg {
+      width: 20px;
+      height: 20px;
+      display: block;
+    }
+
+    .modal-close:hover { background: var(--add-hover); }
+    .modal-close:active { background: var(--pressed); }
+
+    button:focus-visible,
+    summary:focus-visible,
+    a:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    .row:focus-visible,
+    .archive-summary:focus-visible,
+    .period-btn:focus-visible {
+      outline-offset: -2px;
+    }
+
+    .error-summary {
+      margin: 0 0 14px;
+      padding: 10px 12px;
+      border: 1px solid var(--danger);
+      border-radius: 10px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    .error-summary[hidden] { display: none; }
+
+    .error-summary:focus {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    .error-summary-title {
+      margin: 0 0 4px;
+      font-weight: 600;
+    }
+
+    .error-summary-list {
+      margin: 0;
+      padding-left: 18px;
+    }
+
+    .error-summary-list li { margin: 2px 0; }
+
+    .error-summary a {
+      color: var(--danger);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      border-radius: 4px;
+    }
+
+    .error-summary a:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    .field { margin-bottom: 14px; }
+
+    .field label {
+      display: block;
+      margin-bottom: 5px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .field input,
+    .field select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--input-border);
+      border-radius: 10px;
+      background: var(--input-bg);
+      color: var(--text);
+      font: inherit;
+    }
+
+    .field input:focus,
+    .field select:focus {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 1px;
+      border-color: var(--focus-ring);
+    }
+
+    .field input[aria-invalid="true"] {
+      border-color: var(--danger);
+    }
+
+    .error {
+      display: block;
+      min-height: 17px;
+      margin-top: 4px;
+      color: var(--danger);
+      font-size: 12px;
+    }
+
+    .form-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .cancel-btn {
+      flex: 0 0 auto;
+      padding: 11px 14px;
+      border: 0;
+      border-radius: 12px;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 600;
+      transition: color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .cancel-btn:hover {
+      background: var(--hover);
+      color: var(--text);
+    }
+
+    .cancel-btn:active {
+      background: var(--pressed);
+      color: var(--text);
+    }
+
+    .save-btn {
+      flex: 1;
+      padding: 11px 16px;
+      border: 1px solid var(--soft-border);
+      border-radius: 12px;
+      background: var(--soft-bg);
+      color: var(--soft-text);
+      font-weight: 600;
+      transition: background-color 0.15s ease;
+    }
+
+    .save-btn:hover { background: var(--soft-border); }
+    .save-btn:active { background: var(--soft-pressed); }
+
+    .card-head {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding-right: 48px;
+    }
+
+    .card-head .app-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      font-size: 20px;
+    }
+
+    .card-title {
+      min-width: 0;
+      margin: 0;
+      font-size: 20px;
+      line-height: 1.25;
+      overflow-wrap: anywhere;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .card-amount {
+      margin: 16px 0 14px;
+      font-size: 28px;
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+    }
+
+    .card-facts {
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card-fact {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .card-fact dt {
+      flex: 0 1 auto;
+      min-width: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    .card-fact dd {
+      flex: 0 1 auto;
+      min-width: 0;
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.4;
+      text-align: right;
+      overflow-wrap: anywhere;
+    }
+
+    .card-fact[hidden] { display: none; }
+
+    .card-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+    }
+
+    .card-actions .action-btn {
+      width: 100%;
+      min-height: 44px;
+      border-radius: 12px;
+      font-size: 15px;
+    }
+
+    .card-actions .action-btn.primary {
+      border: 1px solid var(--soft-border);
+      background: var(--soft-bg);
+      color: var(--soft-text);
+    }
+
+    .card-actions .action-btn.primary:hover { background: var(--soft-border); }
+    .card-actions .action-btn.primary:active { background: var(--soft-pressed); }
+
+    .action-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 8px 14px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: transparent;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.3;
+      transition: background-color 0.15s ease;
+    }
+
+    .action-btn:hover { background: var(--hover); }
+    .action-btn:active { background: var(--pressed); }
+    .action-btn.danger { color: var(--danger); }
+    .action-btn.danger:hover { background: var(--danger-soft); }
+    .action-btn.danger:active { background: var(--danger-soft-pressed); }
+
+    .archive {
+      flex: 0 0 auto;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--line);
+    }
+
+    .archive-summary {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 6px 4px;
+      border-radius: 8px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      list-style: none;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .archive-summary::-webkit-details-marker { display: none; }
+
+    .archive-chevron {
+      flex: 0 0 auto;
+      display: inline-block;
+      font-size: 16px;
+      line-height: 1;
+      transition: transform 0.15s ease;
+    }
+
+    .archive[open] .archive-chevron { transform: rotate(90deg); }
+
+    .archive-summary:hover { color: var(--text); }
+
+    .archive-summary:active {
+      background: var(--pressed);
+      color: var(--text);
+    }
+
+    .archive-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .archive-item {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--hover);
+    }
+
+    .archive-main {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .archive-text {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .archive-name {
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.3;
+      overflow-wrap: anywhere;
+    }
+
+    .archive-meta {
+      margin-top: 2px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+    }
+
+    .archive-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .archive-actions .action-btn { background: var(--surface); }
+    .archive-actions .action-btn:hover { background: var(--add-bg); }
+    .archive-actions .action-btn:active { background: var(--pressed); }
+
+    .archive-item .app-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      font-size: 14px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .list-many .row,
+    .list-many .archive-item {
+      content-visibility: auto;
+      contain-intrinsic-size: auto 68px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        transition: none !important;
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <h1 id="pageTitle">Все подписки под контролем</h1>
+      <button id="themeToggle" class="theme-toggle" type="button" aria-label="Тёмная тема" aria-pressed="false" title="Тёмная тема">
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/>
+        </svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+        </svg>
+      </button>
+    </div>
+    <div class="stats">
+      <div class="stat-card stat-count">
+        <span class="stat-label">Всего активных подписок</span>
+        <span id="activeCount" class="stat-value">0</span>
+      </div>
+      <div class="stat-card stat-year">
+        <span class="stat-label">В год</span>
+        <span id="yearSum" class="stat-value">—</span>
+        <span id="yearCurrencyNote" class="stat-note" hidden>в разных валютах</span>
+      </div>
+      <div class="stat-card stat-month">
+        <span class="stat-label">Текущий месяц</span>
+        <div class="stat-sum-row">
+          <span id="monthSum" class="stat-value">—</span>
+          <span id="monthPeriod" class="stat-period">за декабрь</span>
+        </div>
+        <div class="stat-foot">
+          <div class="period-toggle" role="group" aria-label="Месяц суммы">
+            <button class="period-btn active" type="button" data-month="current" aria-pressed="true">Этот месяц</button>
+            <button class="period-btn" type="button" data-month="next" aria-pressed="false">Следующий месяц</button>
+          </div>
+          <span id="monthCurrencyNote" class="stat-note" hidden>в разных валютах</span>
+        </div>
+      </div>
+    </div>
+    <div class="upcoming">
+      <div class="section-title">Ближайшие списания</div>
+      <div id="banner" class="banner" hidden></div>
+    </div>
+    <div class="list-card">
+      <div id="list" class="list"></div>
+    </div>
+    <button id="addBtn" class="add-btn" type="button">+ Добавить</button>
+  </div>
+
+  <div id="modalBackdrop" class="modal-backdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" tabindex="-1">
+      <button id="closeModal" class="modal-close" type="button" aria-label="Закрыть">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M5 5l14 14M19 5L5 19"/>
+        </svg>
+      </button>
+      <h2 id="modalTitle">Добавить подписку</h2>
+      <form id="addForm" novalidate>
+        <div id="errorSummary" class="error-summary" role="alert" tabindex="-1" aria-labelledby="errorSummaryTitle" hidden>
+          <p id="errorSummaryTitle" class="error-summary-title">Проверьте поля:</p>
+          <ul id="errorSummaryList" class="error-summary-list"></ul>
+        </div>
+        <div class="field">
+          <label for="name">Название</label>
+          <input id="name" name="name" type="text" autocomplete="off" aria-describedby="nameError">
+          <span class="error" id="nameError" role="alert"></span>
+        </div>
+        <div class="field">
+          <label for="amount">Сумма</label>
+          <input id="amount" name="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="Например, 1&nbsp;500…" aria-describedby="amountError">
+          <span class="error" id="amountError" role="alert"></span>
+        </div>
+        <div class="field">
+          <label for="currency">Валюта</label>
+          <select id="currency" name="currency">
+            <option value="RUB">Рубли (₽)</option>
+            <option value="USD">Доллары ($)</option>
+            <option value="EUR">Евро (€)</option>
+            <option value="KZT">Тенге (₸)</option>
+            <option value="CNY">Юани (¥)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="period">Периодичность</label>
+          <select id="period" name="period">
+            <option value="monthly">Ежемесячно</option>
+            <option value="yearly">Ежегодно</option>
+            <option value="other">Другое</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="nextDate">Дата следующего списания</label>
+          <input id="nextDate" name="nextDate" type="date" aria-describedby="nextDateError">
+          <span class="error" id="nextDateError" role="alert"></span>
+        </div>
+        <div class="field">
+          <label for="payment">Способ оплаты</label>
+          <select id="payment" name="payment">
+            <option value="Карта МИР">Карта МИР</option>
+            <option value="Зарубежная карта">Зарубежная карта</option>
+            <option value="Телефон">Телефон</option>
+            <option value="Другое">Другое</option>
+          </select>
+        </div>
+        <div class="field" id="paymentDetailField">
+          <label for="paymentDetail">Уточнение</label>
+          <input id="paymentDetail" name="paymentDetail" type="text" autocomplete="off" maxlength="40" placeholder="ВТБ, Т-Банк, МТС…">
+        </div>
+        <div class="field">
+          <label for="note">Примечание</label>
+          <input id="note" name="note" type="text" autocomplete="off" maxlength="120" placeholder="Например, С 1 марта — 499 ₽">
+        </div>
+        <div class="form-actions">
+          <button id="cancelBtn" class="cancel-btn" type="button">Отмена</button>
+          <button id="saveBtn" class="save-btn" type="button">Сохранить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="cardBackdrop" class="modal-backdrop" hidden>
+    <div id="cardModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="cardTitle" tabindex="-1">
+      <button id="closeCard" class="modal-close" type="button" aria-label="Закрыть">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M5 5l14 14M19 5L5 19"/>
+        </svg>
+      </button>
+      <div class="card-head">
+        <span id="cardIcon" class="app-icon" aria-hidden="true"></span>
+        <h2 id="cardTitle" class="card-title"></h2>
+      </div>
+      <p id="cardAmount" class="card-amount"></p>
+      <dl class="card-facts">
+        <div class="card-fact">
+          <dt>Дата следующего списания</dt>
+          <dd id="cardDate"></dd>
+        </div>
+        <div class="card-fact">
+          <dt>Периодичность</dt>
+          <dd id="cardPeriod"></dd>
+        </div>
+        <div class="card-fact">
+          <dt>Статус</dt>
+          <dd><span id="cardStatus" class="status-badge"></span></dd>
+        </div>
+        <div class="card-fact">
+          <dt>Способ оплаты</dt>
+          <dd id="cardPayment"></dd>
+        </div>
+        <div class="card-fact" id="cardNoteFact" hidden>
+          <dt>Примечание</dt>
+          <dd id="cardNote"></dd>
+        </div>
+      </dl>
+      <div class="card-actions">
+        <button id="cardEditBtn" class="action-btn primary" type="button">Редактировать</button>
+        <button id="cardArchiveBtn" class="action-btn" type="button">В архив</button>
+        <button id="cardDeleteBtn" class="action-btn danger" type="button">Удалить</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="srStatus" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <script>
+    // Демо-пример из 8 подписок: хранится в коде для образца и миграции старых данных,
+    // при первом открытии не загружается — вместо него пустой экран с подсказкой.
+    const START_SUBSCRIPTIONS = [
+      { id: "start-1", name: "иви", amount: 399, currency: "RUB", period: "monthly", note: "", nextDate: "2027-01-09", payment: "Карта МИР", paymentDetail: "ВТБ" },
+      { id: "start-2", name: "амедиатека", amount: 299, currency: "RUB", period: "monthly", note: "", nextDate: "2027-01-09", payment: "Карта МИР", paymentDetail: "Т-Банк" },
+      { id: "start-3", name: "2sub.movie", amount: 2400, currency: "RUB", period: "monthly", note: "", nextDate: "2027-07-29", payment: "Карта МИР", paymentDetail: "Альфа-Банк" },
+      { id: "start-4", name: "syntx.ai", amount: 6.23, currency: "EUR", period: "monthly", note: "", nextDate: "2027-05-01", payment: "Зарубежная карта", paymentDetail: "" },
+      { id: "start-5", name: "ростелеком", amount: 600, currency: "RUB", period: "monthly", note: "", nextDate: "2026-12-24", payment: "Карта МИР", paymentDetail: "ВТБ" },
+      { id: "start-6", name: "плати по миру", amount: 1900, currency: "RUB", period: "monthly", note: "", nextDate: "2026-12-12", payment: "Карта МИР", paymentDetail: "Т-Банк", status: "archived" },
+      { id: "start-7", name: "yazio", amount: 900, currency: "RUB", period: "monthly", note: "", nextDate: "2026-12-26", payment: "Телефон", paymentDetail: "МТС" },
+      { id: "start-8", name: "нейронки", amount: 20, currency: "USD", period: "monthly", note: "", nextDate: "2027-01-10", payment: "Зарубежная карта", paymentDetail: "Visa" }
+    ];
+
+    const TODAY = "2026-12-24";
+    const STORAGE_KEY = "subscriptions";
+    const LEGACY_ADDED_KEY = "subscriptions_added_v1";
+    const LEGACY_EDITS_KEY = "subscriptions_edits_v1";
+    const THEME_KEY = "subscriptions_theme_v1";
+
+    const PAYMENT_CATEGORIES = ["Карта МИР", "Зарубежная карта", "Телефон", "Другое"];
+    const PAYMENT_PLACEHOLDERS = {
+      "Карта МИР": "ВТБ, Т-Банк, Альфа-Банк…",
+      "Зарубежная карта": "Visa, Mastercard, зарубежный банк…",
+      "Телефон": "МТС, Билайн, Мегафон…",
+      "Другое": "Например, СБП…"
+    };
+    const LEGACY_PAYMENT_MAP = {
+      "Банковская карта RU (МИР)": "Карта МИР",
+      "Зарубежная карта (USD/EUR)": "Зарубежная карта",
+      "Сим карта": "Телефон"
+    };
+    const DEFAULT_PAYMENT = "Карта МИР";
+    const DEFAULT_CURRENCY = "RUB";
+    const STATUS_ACTIVE = "active";
+    const STATUS_ARCHIVED = "archived";
+    const PERIOD_MONTHLY = "monthly";
+    const PERIOD_YEARLY = "yearly";
+    const PERIOD_OTHER = "other";
+    const PERIODS = [PERIOD_MONTHLY, PERIOD_YEARLY, PERIOD_OTHER];
+    const PERIOD_LABELS = {
+      [PERIOD_MONTHLY]: "Ежемесячно",
+      [PERIOD_YEARLY]: "Ежегодно",
+      [PERIOD_OTHER]: "Другое"
+    };
+    const DEFAULT_PERIOD = PERIOD_MONTHLY;
+    const NOTE_MAX_LENGTH = 120;
+    const CURRENCY_ORDER = ["RUB", "USD", "EUR", "KZT", "CNY"];
+    const AMOUNT_MIN = 1;
+    const AMOUNT_MAX = 50000;
+    const AMOUNT_ERROR = "Сумма — число от 1 до 50\u00A0000";
+
+    const ICONS = {
+      "иви": { bg: "linear-gradient(135deg, #ff4b4b, #c4001a)", fg: "#ffffff", symbol: "И" },
+      "амедиатека": { bg: "linear-gradient(135deg, #2c2c2e, #111111)", fg: "#ff9f0a", symbol: "А" },
+      "2sub.movie": { bg: "linear-gradient(135deg, #0a84ff, #0040dd)", fg: "#ffffff", symbol: "2S" },
+      "syntx.ai": { bg: "linear-gradient(135deg, #5e5ce6, #3634a3)", fg: "#ffffff", symbol: "S" },
+      "ростелеком": { bg: "linear-gradient(135deg, #8e5cff, #4b1fa8)", fg: "#ffffff", symbol: "Р" },
+      "плати по миру": { bg: "linear-gradient(135deg, #ff453a, #b3261e)", fg: "#ffffff", symbol: "П" },
+      "yazio": { bg: "linear-gradient(135deg, #30d158, #1a9e43)", fg: "#ffffff", symbol: "Y" },
+      "нейронки": { bg: "linear-gradient(135deg, #bf5af2, #7d2ae8)", fg: "#ffffff", symbol: "✦" }
+    };
+
+    const ICON_PALETTE = [
+      "linear-gradient(135deg, #0a84ff, #0040dd)",
+      "linear-gradient(135deg, #ff9f0a, #d97706)",
+      "linear-gradient(135deg, #30d158, #1a9e43)",
+      "linear-gradient(135deg, #bf5af2, #7d2ae8)",
+      "linear-gradient(135deg, #ff453a, #b3261e)",
+      "linear-gradient(135deg, #5ac8fa, #0a84ff)"
+    ];
+
+    function formatName(name) {
+      const trimmed = String(name).trim();
+      return trimmed.replace(/^(\d*)([a-zа-яё])/i, (match, digits, letter) => digits + letter.toUpperCase());
+    }
+
+    function getIconConfig(name) {
+      const key = String(name).trim().toLowerCase();
+      if (ICONS[key]) return ICONS[key];
+
+      const letters = String(name).trim().match(/[a-zа-яё]/i);
+      let hash = 0;
+      for (const char of key) hash = (hash + char.charCodeAt(0)) % ICON_PALETTE.length;
+
+      return {
+        bg: ICON_PALETTE[hash],
+        fg: "#ffffff",
+        symbol: letters ? letters[0].toUpperCase() : "?"
+      };
+    }
+
+    function createIcon(name, extraClass) {
+      const config = getIconConfig(name);
+      const icon = document.createElement("span");
+      icon.className = extraClass ? `app-icon ${extraClass}` : "app-icon";
+      icon.setAttribute("aria-hidden", "true");
+      icon.style.background = config.bg;
+      icon.style.color = config.fg;
+      icon.textContent = config.symbol;
+      return icon;
+    }
+
+    const appEl = document.querySelector(".app");
+    const modalTitle = document.getElementById("modalTitle");
+    const themeToggle = document.getElementById("themeToggle");
+    const bannerEl = document.getElementById("banner");
+    const listEl = document.getElementById("list");
+    const activeCountEl = document.getElementById("activeCount");
+    const yearSumEl = document.getElementById("yearSum");
+    const yearCurrencyNoteEl = document.getElementById("yearCurrencyNote");
+    const monthSumEl = document.getElementById("monthSum");
+    const monthPeriodEl = document.getElementById("monthPeriod");
+    const monthCurrencyNoteEl = document.getElementById("monthCurrencyNote");
+    const periodBtns = [...document.querySelectorAll(".period-btn")];
+    const addBtn = document.getElementById("addBtn");
+    const modalBackdrop = document.getElementById("modalBackdrop");
+    const closeModalBtn = document.getElementById("closeModal");
+    const form = document.getElementById("addForm");
+    const saveBtn = document.getElementById("saveBtn");
+    const cancelBtn = document.getElementById("cancelBtn");
+    const modalEl = modalBackdrop.querySelector(".modal");
+    const cardBackdrop = document.getElementById("cardBackdrop");
+    const cardModal = document.getElementById("cardModal");
+    const closeCardBtn = document.getElementById("closeCard");
+    const cardIcon = document.getElementById("cardIcon");
+    const cardTitle = document.getElementById("cardTitle");
+    const cardAmount = document.getElementById("cardAmount");
+    const cardDate = document.getElementById("cardDate");
+    const cardPeriod = document.getElementById("cardPeriod");
+    const cardStatus = document.getElementById("cardStatus");
+    const cardPayment = document.getElementById("cardPayment");
+    const cardNoteFact = document.getElementById("cardNoteFact");
+    const cardNote = document.getElementById("cardNote");
+    const cardEditBtn = document.getElementById("cardEditBtn");
+    const cardArchiveBtn = document.getElementById("cardArchiveBtn");
+    const cardDeleteBtn = document.getElementById("cardDeleteBtn");
+    const srStatusEl = document.getElementById("srStatus");
+    const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+    const urlParams = new URLSearchParams(location.search);
+    const nameInput = document.getElementById("name");
+    const amountInput = document.getElementById("amount");
+    const currencyInput = document.getElementById("currency");
+    const periodInput = document.getElementById("period");
+    const dateInput = document.getElementById("nextDate");
+    const paymentInput = document.getElementById("payment");
+    const paymentDetailInput = document.getElementById("paymentDetail");
+    const noteInput = document.getElementById("note");
+    const errors = {
+      name: document.getElementById("nameError"),
+      amount: document.getElementById("amountError"),
+      nextDate: document.getElementById("nextDateError")
+    };
+    const errorSummaryEl = document.getElementById("errorSummary");
+    const errorSummaryListEl = document.getElementById("errorSummaryList");
+
+    function dateToUtc(isoDate) {
+      const [year, month, day] = isoDate.split("-").map(Number);
+      return Date.UTC(year, month - 1, day);
+    }
+
+    function daysUntil(isoDate) {
+      return Math.round((dateToUtc(isoDate) - dateToUtc(TODAY)) / 86400000);
+    }
+
+    const dateFormatter = new Intl.DateTimeFormat("ru-RU", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      timeZone: "UTC"
+    });
+    const monthFormatter = new Intl.DateTimeFormat("ru-RU", { month: "long", timeZone: "UTC" });
+    const pluralRules = new Intl.PluralRules("ru-RU");
+    const amountFormatter = new Intl.NumberFormat("ru-RU", {
+      maximumFractionDigits: 2,
+      useGrouping: true
+    });
+    const CURRENCY_SYMBOLS = { RUB: "₽", USD: "$", EUR: "€", KZT: "₸", CNY: "¥" };
+    const NO_BREAK_SPACE = "\u00A0";
+
+    function formatDate(isoDate) {
+      return dateFormatter.format(new Date(dateToUtc(isoDate)));
+    }
+
+    function formatAmount(amount, currency) {
+      const numberText = amountFormatter
+        .formatToParts(amount)
+        .map((part) => {
+          if (part.type === "decimal") return ".";
+          if (part.type === "group") return NO_BREAK_SPACE;
+          return part.value;
+        })
+        .join("");
+      const symbol = CURRENCY_SYMBOLS[currency] || currency;
+      return currency === "RUB" || currency === "KZT"
+        ? `${numberText}${NO_BREAK_SPACE}${symbol}`
+        : `${symbol}${numberText}`;
+    }
+
+    function parseDateInput(value) {
+      const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+      if (!match) return null;
+
+      const year = Number(match[1]);
+      const month = Number(match[2]);
+      const day = Number(match[3]);
+      const date = new Date(Date.UTC(year, month - 1, day));
+
+      if (
+        date.getUTCFullYear() !== year ||
+        date.getUTCMonth() !== month - 1 ||
+        date.getUTCDate() !== day
+      ) {
+        return null;
+      }
+
+      return value;
+    }
+
+    function isValidSubscription(item) {
+      return (
+        item &&
+        typeof item === "object" &&
+        !Array.isArray(item) &&
+        typeof item.name === "string" &&
+        item.name.trim() !== "" &&
+        typeof item.amount === "number" &&
+        Number.isFinite(item.amount) &&
+        item.amount > 0 &&
+        typeof item.nextDate === "string" &&
+        /^\d{4}-\d{2}-\d{2}$/.test(item.nextDate)
+      );
+    }
+
+    let idCounter = 0;
+
+    function makeId() {
+      idCounter += 1;
+      return `sub-${Date.now().toString(36)}-${idCounter}-${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    function saveSubscriptions(items) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+      } catch (error) {
+        // Если localStorage недоступен, изменения действуют до перезагрузки.
+      }
+    }
+
+    function hasStoredList() {
+      try {
+        return localStorage.getItem(STORAGE_KEY) !== null;
+      } catch (error) {
+        return false;
+      }
+    }
+
+    function migrateLegacySubscriptions() {
+      let rawAdded = null;
+      let rawEdits = null;
+      try {
+        rawAdded = localStorage.getItem(LEGACY_ADDED_KEY);
+        rawEdits = localStorage.getItem(LEGACY_EDITS_KEY);
+      } catch (error) {
+        return null;
+      }
+      if (rawAdded === null && rawEdits === null) return null;
+
+      let added = [];
+      if (rawAdded !== null) {
+        try {
+          const parsed = JSON.parse(rawAdded);
+          if (Array.isArray(parsed)) added = parsed;
+        } catch (error) {
+          added = [];
+        }
+      }
+
+      let edits = {};
+      if (rawEdits !== null) {
+        try {
+          const parsed = JSON.parse(rawEdits);
+          if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) edits = parsed;
+        } catch (error) {
+          edits = {};
+        }
+      }
+
+      const combined = START_SUBSCRIPTIONS.concat(added)
+        .filter((item) => !(item && item.id && edits[item.id] && edits[item.id].deleted === true))
+        .map((item) => {
+          const edit = item && item.id && edits[item.id];
+          if (!edit || typeof edit !== "object" || Array.isArray(edit) || edit.deleted === true) return item;
+          return { ...item, ...edit, id: item.id };
+        });
+
+      const { items } = normalizeSubscriptionList(combined);
+      return items;
+    }
+
+    function loadSubscriptions() {
+      let raw = null;
+      try {
+        raw = localStorage.getItem(STORAGE_KEY);
+      } catch (error) {
+        return [];
+      }
+
+      if (raw === null) {
+        const migrated = migrateLegacySubscriptions();
+        if (migrated) {
+          saveSubscriptions(migrated);
+          return migrated;
+        }
+        return [];
+      }
+
+      let parsed = null;
+      try {
+        parsed = JSON.parse(raw);
+      } catch (error) {
+        parsed = null;
+      }
+      if (!Array.isArray(parsed)) return [];
+
+      const { items, changed } = normalizeSubscriptionList(parsed);
+      if (changed) saveSubscriptions(items);
+      return items;
+    }
+
+    function normalizePaymentCategory(value) {
+      const raw = String(value ?? "").trim();
+      if (PAYMENT_CATEGORIES.includes(raw)) return raw;
+      if (LEGACY_PAYMENT_MAP[raw]) return LEGACY_PAYMENT_MAP[raw];
+      return DEFAULT_PAYMENT;
+    }
+
+    function normalizePeriod(value) {
+      return PERIODS.includes(value) ? value : DEFAULT_PERIOD;
+    }
+
+    function normalizeNote(value) {
+      return typeof value === "string" ? value.trim().slice(0, NOTE_MAX_LENGTH) : "";
+    }
+
+    function normalizeCurrency(value) {
+      return typeof value === "string" && CURRENCY_ORDER.includes(value) ? value : DEFAULT_CURRENCY;
+    }
+
+    function normalizeSubscription(item) {
+      const detail = typeof item.paymentDetail === "string" ? item.paymentDetail.trim() : "";
+      const id = typeof item.id === "string" && item.id !== "" ? item.id : makeId();
+      return {
+        id,
+        name: item.name,
+        amount: item.amount,
+        currency: normalizeCurrency(item.currency),
+        period: normalizePeriod(item.period),
+        note: normalizeNote(item.note),
+        nextDate: item.nextDate,
+        payment: normalizePaymentCategory(item.payment),
+        paymentDetail: detail,
+        status: item.status === STATUS_ARCHIVED ? STATUS_ARCHIVED : STATUS_ACTIVE
+      };
+    }
+
+    function normalizeSubscriptionList(rawItems) {
+      const items = [];
+      let changed = false;
+      rawItems.forEach((rawItem) => {
+        if (!isValidSubscription(rawItem)) {
+          changed = true;
+          return;
+        }
+        const normalized = normalizeSubscription(rawItem);
+        if (
+          rawItem.id !== normalized.id ||
+          rawItem.name !== normalized.name ||
+          rawItem.amount !== normalized.amount ||
+          rawItem.currency !== normalized.currency ||
+          rawItem.period !== normalized.period ||
+          rawItem.note !== normalized.note ||
+          rawItem.nextDate !== normalized.nextDate ||
+          rawItem.payment !== normalized.payment ||
+          rawItem.paymentDetail !== normalized.paymentDetail ||
+          rawItem.status !== normalized.status
+        ) {
+          changed = true;
+        }
+        items.push(normalized);
+      });
+      return { items, changed };
+    }
+
+    function paymentLabel(item) {
+      return item.paymentDetail ? `${item.payment} · ${item.paymentDetail}` : item.payment;
+    }
+
+    function getAllSubscriptions() {
+      return loadSubscriptions();
+    }
+
+    function updateSubscription(id, changes) {
+      const items = loadSubscriptions();
+      const index = items.findIndex((item) => item.id === id);
+      if (index === -1) return;
+      items[index] = normalizeSubscription({ ...items[index], ...changes, id });
+      saveSubscriptions(items);
+    }
+
+    function addSubscription(subscription) {
+      const items = loadSubscriptions();
+      items.push(normalizeSubscription({ id: makeId(), ...subscription, status: STATUS_ACTIVE }));
+      saveSubscriptions(items);
+    }
+
+    function deleteSubscriptionForever(id) {
+      const items = loadSubscriptions();
+      const next = items.filter((item) => item.id !== id);
+      if (next.length !== items.length) saveSubscriptions(next);
+    }
+
+    const todayDate = new Date(dateToUtc(TODAY));
+    let statsMonth = urlParams.get("period") === "next" ? "next" : "current";
+
+    function relativeDaysLabel(days) {
+      if (days === 0) return "Сегодня";
+      const plural = pluralRules.select(days);
+      const word = plural === "one" ? "день" : plural === "few" ? "дня" : "дней";
+      return `Через ${days} ${word}`;
+    }
+
+    function relativeStatusLabel(days) {
+      if (days < 0) return "Оплачено";
+      if (days === 0) return "сегодня";
+      const plural = pluralRules.select(days);
+      const word = plural === "one" ? "день" : plural === "few" ? "дня" : "дней";
+      return `через ${days} ${word}`;
+    }
+
+    function statusKind(days) {
+      if (days < 0) return "past";
+      if (days === 0) return "today";
+      if (days <= 3) return "soon";
+      return "later";
+    }
+
+    function renderBanner(items) {
+      const itemsWithStatus = items
+        .map((item) => {
+          const days = daysUntil(item.nextDate);
+          let status = null;
+          if (days === 0) status = "today";
+          else if (days >= 1 && days <= 3) status = "soon";
+          return { item, status, days };
+        })
+        .filter((entry) => entry.status !== null)
+        .sort((a, b) => {
+          if (a.days !== b.days) return a.days - b.days;
+          return dateToUtc(a.item.nextDate) - dateToUtc(b.item.nextDate);
+        });
+
+      bannerEl.innerHTML = "";
+
+      if (itemsWithStatus.length === 0) {
+        const empty = document.createElement("p");
+        empty.className = "banner-empty";
+        empty.textContent = "Нет ближайших списаний";
+        bannerEl.appendChild(empty);
+        bannerEl.hidden = false;
+        return;
+      }
+
+      itemsWithStatus.forEach(({ item, status, days }) => {
+        const row = document.createElement("div");
+        row.className = `banner-item ${status}`;
+        row.appendChild(createIcon(item.name, "banner-icon"));
+
+        const content = document.createElement("div");
+        content.className = "banner-content";
+
+        const top = document.createElement("div");
+        top.className = "banner-top";
+
+        const name = document.createElement("div");
+        name.className = "banner-name";
+        name.textContent = formatName(item.name);
+
+        const amount = document.createElement("span");
+        amount.className = "banner-amount";
+        amount.textContent = formatAmount(item.amount, item.currency);
+
+        const statusEl = document.createElement("span");
+        statusEl.className = "banner-status";
+        statusEl.textContent = relativeDaysLabel(days);
+
+        top.appendChild(name);
+        top.appendChild(amount);
+        content.appendChild(top);
+        content.appendChild(statusEl);
+        row.appendChild(content);
+        bannerEl.appendChild(row);
+      });
+
+      bannerEl.hidden = false;
+    }
+
+    function monthKeyFromDate(date) {
+      return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
+    }
+
+    function selectedMonthDate() {
+      if (statsMonth === "next") {
+        return new Date(Date.UTC(todayDate.getUTCFullYear(), todayDate.getUTCMonth() + 1, 1));
+      }
+      return new Date(Date.UTC(todayDate.getUTCFullYear(), todayDate.getUTCMonth(), 1));
+    }
+
+    function formatCurrencyTotals(items, amountForItem) {
+      const totals = {};
+      items.forEach((item) => {
+        const amount = amountForItem(item);
+        if (!amount) return;
+        totals[item.currency] = (totals[item.currency] || 0) + amount;
+      });
+      return CURRENCY_ORDER
+        .filter((currency) => totals[currency] > 0)
+        .map((currency) => formatAmount(Number(totals[currency].toFixed(2)), currency));
+    }
+
+    function renderStats(items) {
+      activeCountEl.textContent = String(items.length);
+
+      const yearParts = formatCurrencyTotals(items, (item) => {
+        if (item.period === PERIOD_YEARLY) return item.amount;
+        if (item.period === PERIOD_MONTHLY) return item.amount * 12;
+        return 0;
+      });
+      yearSumEl.textContent = yearParts.length ? yearParts.join(" / ") : "0 ₽";
+      yearCurrencyNoteEl.hidden = yearParts.length < 2;
+
+      const monthDate = selectedMonthDate();
+      const monthKey = monthKeyFromDate(monthDate);
+      const monthItems = items.filter((item) => item.nextDate.slice(0, 7) === monthKey);
+      const monthParts = formatCurrencyTotals(monthItems, (item) => item.amount);
+      monthSumEl.textContent = monthParts.length ? monthParts.join(" / ") : "0 ₽";
+      monthCurrencyNoteEl.hidden = monthParts.length < 2;
+      monthPeriodEl.textContent = `за ${monthFormatter.format(monthDate)}`;
+    }
+
+    function createNoteLine(note) {
+      const line = document.createElement("div");
+      line.className = "row-note";
+
+      const icon = document.createElement("span");
+      icon.className = "row-note-icon";
+      icon.setAttribute("aria-hidden", "true");
+      icon.textContent = "📝 ";
+
+      line.appendChild(icon);
+      line.appendChild(document.createTextNode(note));
+      return line;
+    }
+
+    let archiveOpen = urlParams.get("archive") === "1";
+
+    function focusAfterArchiveChange() {
+      const summary = listEl.querySelector(".archive-summary");
+      if (summary) summary.focus({ preventScroll: true });
+      else addBtn.focus({ preventScroll: true });
+    }
+
+    let announceTimer = 0;
+
+    function announce(message) {
+      if (!srStatusEl) return;
+      window.clearTimeout(announceTimer);
+      srStatusEl.textContent = "";
+      announceTimer = window.setTimeout(() => {
+        srStatusEl.textContent = message;
+      }, 50);
+    }
+
+    function renderArchive(archivedItems) {
+      if (archivedItems.length === 0) return;
+
+      const archive = document.createElement("details");
+      archive.className = "archive";
+      archive.open = archiveOpen;
+      archive.addEventListener("toggle", () => {
+        archiveOpen = archive.open;
+        syncUrlState();
+      });
+
+      const summary = document.createElement("summary");
+      summary.className = "archive-summary";
+
+      const chevron = document.createElement("span");
+      chevron.className = "archive-chevron";
+      chevron.setAttribute("aria-hidden", "true");
+      chevron.textContent = "›";
+
+      summary.appendChild(chevron);
+      summary.appendChild(document.createTextNode(`Архив (${archivedItems.length})`));
+      archive.appendChild(summary);
+
+      const list = document.createElement("div");
+      list.className = "archive-list";
+
+      archivedItems.forEach((item) => {
+        const card = document.createElement("div");
+        card.className = "archive-item";
+
+        const main = document.createElement("div");
+        main.className = "archive-main";
+        main.appendChild(createIcon(item.name));
+
+        const text = document.createElement("div");
+        text.className = "archive-text";
+
+        const name = document.createElement("div");
+        name.className = "archive-name";
+        name.textContent = formatName(item.name);
+
+        const meta = document.createElement("div");
+        meta.className = "archive-meta";
+        meta.textContent = `${formatDate(item.nextDate)} · ${paymentLabel(item)}`;
+
+        text.appendChild(name);
+        text.appendChild(meta);
+        if (item.note) text.appendChild(createNoteLine(item.note));
+        main.appendChild(text);
+
+        const actions = document.createElement("div");
+        actions.className = "archive-actions";
+
+        const restoreBtn = document.createElement("button");
+        restoreBtn.type = "button";
+        restoreBtn.className = "action-btn";
+        restoreBtn.textContent = "Вернуть";
+        restoreBtn.addEventListener("click", () => {
+          updateSubscription(item.id, { status: STATUS_ACTIVE });
+          render();
+          focusAfterArchiveChange();
+          announce(`Подписка «${formatName(item.name)}» возвращена в список`);
+        });
+
+        const deleteBtn = document.createElement("button");
+        deleteBtn.type = "button";
+        deleteBtn.className = "action-btn danger";
+        deleteBtn.textContent = "Удалить навсегда";
+        deleteBtn.addEventListener("click", () => {
+          if (!window.confirm("Удалить навсегда?")) return;
+          deleteSubscriptionForever(item.id);
+          render();
+          focusAfterArchiveChange();
+          announce(`Подписка «${formatName(item.name)}» удалена навсегда`);
+        });
+
+        actions.appendChild(restoreBtn);
+        actions.appendChild(deleteBtn);
+
+        card.appendChild(main);
+        card.appendChild(actions);
+        list.appendChild(card);
+      });
+
+      archive.appendChild(list);
+      listEl.appendChild(archive);
+    }
+
+    function renderList(activeItems, archivedItems) {
+      listEl.innerHTML = "";
+      listEl.classList.toggle("list-many", activeItems.length > 50);
+
+      if (activeItems.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty";
+
+        const text = document.createElement("p");
+        text.textContent = "Пока нет подписок";
+        empty.appendChild(text);
+
+        if (!hasStoredList()) {
+          const hint = document.createElement("p");
+          hint.className = "empty-hint";
+          hint.textContent = "Добавь первую подписку";
+          empty.appendChild(hint);
+        }
+
+        listEl.appendChild(empty);
+      } else {
+        const sorted = activeItems
+          .map((item, index) => ({ item, index }))
+          .sort((a, b) => {
+            const byDate = dateToUtc(a.item.nextDate) - dateToUtc(b.item.nextDate);
+            return byDate !== 0 ? byDate : a.index - b.index;
+          });
+
+        sorted.forEach(({ item }) => {
+          const row = document.createElement("button");
+          row.type = "button";
+          row.className = "row";
+          row.dataset.id = item.id;
+          row.addEventListener("click", () => openCard(item.id));
+
+          row.appendChild(createIcon(item.name));
+
+          const content = document.createElement("div");
+          content.className = "row-content";
+
+          const name = document.createElement("div");
+          name.className = "name";
+          name.textContent = formatName(item.name);
+
+          const meta = document.createElement("div");
+          meta.className = "row-meta";
+
+          const date = document.createElement("span");
+          date.className = "row-date";
+          date.textContent = formatDate(item.nextDate);
+
+          meta.appendChild(date);
+
+          const days = daysUntil(item.nextDate);
+          const shownInBanner = days >= 0 && days <= 3;
+          if (!shownInBanner) {
+            const status = document.createElement("span");
+            status.className = `status-badge ${statusKind(days)}`;
+            status.textContent = relativeStatusLabel(days);
+            meta.appendChild(status);
+          }
+
+          content.appendChild(name);
+          content.appendChild(meta);
+          if (item.note) content.appendChild(createNoteLine(item.note));
+
+          const side = document.createElement("div");
+          side.className = "row-side";
+
+          const amount = document.createElement("div");
+          amount.className = "amount";
+          amount.textContent = formatAmount(item.amount, item.currency);
+
+          const payment = document.createElement("div");
+          payment.className = "payment";
+          payment.textContent = paymentLabel(item);
+
+          side.appendChild(amount);
+          side.appendChild(payment);
+
+          row.appendChild(content);
+          row.appendChild(side);
+          listEl.appendChild(row);
+        });
+      }
+
+      renderArchive(archivedItems);
+    }
+
+    function updateAddButton(itemsCount) {
+      const empty = itemsCount === 0;
+      addBtn.classList.toggle("accent", empty);
+      addBtn.textContent = empty ? "Добавить подписку" : "+ Добавить";
+    }
+
+    function render() {
+      const all = getAllSubscriptions();
+      const active = all.filter((item) => item.status === STATUS_ACTIVE);
+      const archived = all.filter((item) => item.status === STATUS_ARCHIVED);
+      renderStats(active);
+      renderBanner(active);
+      renderList(active, archived);
+      updateAddButton(active.length);
+      syncUrlState();
+    }
+
+    let errorSummaryShown = false;
+
+    function fieldInput(field) {
+      if (field === "name") return nameInput;
+      if (field === "amount") return amountInput;
+      return dateInput;
+    }
+
+    function renderErrorSummary() {
+      errorSummaryListEl.textContent = "";
+      const invalidFields = Object.keys(errors).filter((field) => errors[field].textContent !== "");
+      if (invalidFields.length === 0) {
+        errorSummaryEl.hidden = true;
+        return;
+      }
+
+      invalidFields.forEach((field) => {
+        const item = document.createElement("li");
+        const link = document.createElement("a");
+        link.href = `#${fieldInput(field).id}`;
+        link.textContent = errors[field].textContent;
+        link.addEventListener("click", (event) => {
+          event.preventDefault();
+          fieldInput(field).focus();
+        });
+        item.appendChild(link);
+        errorSummaryListEl.appendChild(item);
+      });
+      errorSummaryEl.hidden = false;
+    }
+
+    function clearErrors() {
+      Object.values(errors).forEach((el) => {
+        el.textContent = "";
+      });
+      [nameInput, amountInput, dateInput].forEach((el) => {
+        el.removeAttribute("aria-invalid");
+      });
+      errorSummaryShown = false;
+      errorSummaryListEl.textContent = "";
+      errorSummaryEl.hidden = true;
+    }
+
+    function setError(field, message) {
+      errors[field].textContent = message;
+      fieldInput(field).setAttribute("aria-invalid", "true");
+      if (errorSummaryShown) renderErrorSummary();
+    }
+
+    function clearFieldError(field) {
+      if (errors[field].textContent === "") return;
+      errors[field].textContent = "";
+      fieldInput(field).removeAttribute("aria-invalid");
+      if (errorSummaryShown) renderErrorSummary();
+    }
+
+    let editingId = null;
+    let initialFormState = "";
+    let cardItemId = null;
+    let formReturnToCard = false;
+
+    function updatePaymentPlaceholder() {
+      paymentDetailInput.placeholder = PAYMENT_PLACEHOLDERS[paymentInput.value] || "Введите уточнение";
+    }
+
+    function resetForm() {
+      form.reset();
+      currencyInput.value = "RUB";
+      periodInput.value = DEFAULT_PERIOD;
+      paymentInput.value = DEFAULT_PAYMENT;
+      paymentDetailInput.value = "";
+      noteInput.value = "";
+      updatePaymentPlaceholder();
+      clearErrors();
+    }
+
+    function getFormState() {
+      return [
+        nameInput.value,
+        amountInput.value,
+        currencyInput.value,
+        periodInput.value,
+        dateInput.value,
+        paymentInput.value,
+        paymentDetailInput.value.trim(),
+        noteInput.value.trim()
+      ].join("\u0001");
+    }
+
+    function isFormDirty() {
+      return getFormState() !== initialFormState;
+    }
+
+    let lastFocusedEl = null;
+
+    function rememberFocus() {
+      const active = document.activeElement;
+      lastFocusedEl = active instanceof HTMLElement && active !== document.body ? active : null;
+    }
+
+    function focusModalStart() {
+      const finePointer = typeof window.matchMedia === "function" && window.matchMedia("(pointer: fine)").matches;
+      if (finePointer) nameInput.focus({ preventScroll: true });
+      else modalEl.focus({ preventScroll: true });
+    }
+
+    function fillCard(item) {
+      const config = getIconConfig(item.name);
+      cardIcon.style.background = config.bg;
+      cardIcon.style.color = config.fg;
+      cardIcon.textContent = config.symbol;
+      cardTitle.textContent = formatName(item.name);
+      cardAmount.textContent = formatAmount(item.amount, item.currency);
+      cardDate.textContent = formatDate(item.nextDate);
+      cardPeriod.textContent = PERIOD_LABELS[item.period] || PERIOD_LABELS[DEFAULT_PERIOD];
+      const days = daysUntil(item.nextDate);
+      cardStatus.textContent = relativeStatusLabel(days);
+      cardStatus.className = `status-badge ${statusKind(days)}`;
+      cardPayment.textContent = paymentLabel(item);
+      cardNote.textContent = item.note;
+      cardNoteFact.hidden = !item.note;
+    }
+
+    function openCard(id, { remember = true } = {}) {
+      const item = getAllSubscriptions().find(
+        (subscription) => subscription.id === id && subscription.status === STATUS_ACTIVE
+      );
+      if (!item) return;
+
+      if (remember) rememberFocus();
+      cardItemId = id;
+      fillCard(item);
+      modalBackdrop.hidden = true;
+      cardBackdrop.hidden = false;
+      appEl.inert = true;
+      cardModal.focus({ preventScroll: true });
+    }
+
+    function closeCard({ focusArchive = false } = {}) {
+      const originId = cardItemId;
+      cardBackdrop.hidden = true;
+      cardItemId = null;
+      if (modalBackdrop.hidden) appEl.inert = false;
+
+      const originRow = originId ? listEl.querySelector(`.row[data-id="${originId}"]`) : null;
+      const target = originRow || (lastFocusedEl && lastFocusedEl.isConnected ? lastFocusedEl : null);
+      lastFocusedEl = null;
+      if (target) target.focus({ preventScroll: true });
+      else if (focusArchive) focusAfterArchiveChange();
+      else addBtn.focus({ preventScroll: true });
+    }
+
+    function openModal() {
+      rememberFocus();
+      editingId = null;
+      formReturnToCard = false;
+      cardItemId = null;
+      modalTitle.textContent = "Добавить подписку";
+      resetForm();
+      modalBackdrop.hidden = false;
+      appEl.inert = true;
+      initialFormState = getFormState();
+      focusModalStart();
+    }
+
+    function openEditModal(id, { returnToCard = false } = {}) {
+      const item = getAllSubscriptions().find(
+        (subscription) => subscription.id === id && subscription.status === STATUS_ACTIVE
+      );
+      if (!item) return;
+
+      if (returnToCard) {
+        formReturnToCard = true;
+      } else {
+        rememberFocus();
+        formReturnToCard = false;
+        cardItemId = null;
+      }
+
+      editingId = id;
+      modalTitle.textContent = "Редактировать подписку";
+      resetForm();
+      nameInput.value = formatName(item.name);
+      amountInput.value = String(item.amount);
+      currencyInput.value = item.currency;
+      periodInput.value = item.period;
+      dateInput.value = item.nextDate;
+      paymentInput.value = item.payment;
+      paymentDetailInput.value = item.paymentDetail;
+      noteInput.value = item.note;
+      updatePaymentPlaceholder();
+      cardBackdrop.hidden = true;
+      modalBackdrop.hidden = false;
+      appEl.inert = true;
+      initialFormState = getFormState();
+      focusModalStart();
+    }
+
+    function closeModal() {
+      modalBackdrop.hidden = true;
+      editingId = null;
+      modalTitle.textContent = "Добавить подписку";
+      resetForm();
+      initialFormState = "";
+
+      const returnId = formReturnToCard ? cardItemId : null;
+      formReturnToCard = false;
+
+      if (returnId) {
+        const item = getAllSubscriptions().find(
+          (subscription) => subscription.id === returnId && subscription.status === STATUS_ACTIVE
+        );
+        if (item) {
+          fillCard(item);
+          cardBackdrop.hidden = false;
+          appEl.inert = true;
+          cardModal.focus({ preventScroll: true });
+          return;
+        }
+      }
+
+      cardItemId = null;
+      appEl.inert = false;
+      const target = lastFocusedEl && lastFocusedEl.isConnected ? lastFocusedEl : addBtn;
+      lastFocusedEl = null;
+      target.focus({ preventScroll: true });
+    }
+
+    function requestCloseModal() {
+      if (isFormDirty() && !window.confirm("Закрыть без сохранения?")) return;
+      closeModal();
+    }
+
+    function getFocusables(container) {
+      const selector = [
+        "button:not([disabled])",
+        "input:not([disabled])",
+        "select:not([disabled])",
+        "textarea:not([disabled])",
+        "a[href]",
+        "[tabindex]:not([tabindex=\"-1\"])"
+      ].join(", ");
+      return [...container.querySelectorAll(selector)].filter(
+        (el) => !el.closest("[hidden]") && el.getClientRects().length > 0
+      );
+    }
+
+    function trapFocus(container, event) {
+      const focusables = getFocusables(container);
+      if (focusables.length === 0) {
+        event.preventDefault();
+        return;
+      }
+
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      const active = document.activeElement;
+      const inside = container.contains(active) && active !== container;
+
+      if (!inside) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      } else if (event.shiftKey && active === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && active === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+
+    function amountFormatError(rawAmount) {
+      if (!/^\d+(\.\d{0,2})?$/.test(rawAmount)) return AMOUNT_ERROR;
+      const amount = Number(rawAmount);
+      if (!Number.isFinite(amount) || amount < AMOUNT_MIN || amount > AMOUNT_MAX) return AMOUNT_ERROR;
+      return null;
+    }
+
+    function sanitizeAmountValue(value) {
+      let cleaned = String(value).replace(/[^\d.,]/g, "");
+      const separatorIndex = cleaned.search(/[.,]/);
+      if (separatorIndex !== -1) {
+        const whole = cleaned.slice(0, separatorIndex).replace(/[.,]/g, "");
+        const fraction = cleaned.slice(separatorIndex + 1).replace(/[.,]/g, "").slice(0, 2);
+        cleaned = fraction ? `${whole}.${fraction}` : `${whole}.`;
+      }
+      return cleaned;
+    }
+
+    function nameErrorMessage() {
+      return nameInput.value.trim() === "" ? "Введите название подписки" : null;
+    }
+
+    function dateErrorMessage() {
+      const rawDate = dateInput.value.trim();
+      if (rawDate === "") return "Выберите дату следующего списания";
+      return parseDateInput(rawDate) ? null : "Выберите дату следующего списания";
+    }
+
+    function validateForm() {
+      clearErrors();
+      let valid = true;
+
+      const nameError = nameErrorMessage();
+      if (nameError) {
+        setError("name", nameError);
+        valid = false;
+      }
+
+      const rawAmount = amountInput.value.trim();
+      let amount = null;
+      if (rawAmount === "") {
+        setError("amount", "Введите сумму");
+        valid = false;
+      } else {
+        const amountError = amountFormatError(rawAmount);
+        if (amountError) {
+          setError("amount", amountError);
+          valid = false;
+        } else {
+          amount = Number(rawAmount);
+        }
+      }
+
+      const rawDate = dateInput.value.trim();
+      const dateError = dateErrorMessage();
+      let isoDate = null;
+      if (dateError) {
+        setError("nextDate", dateError);
+        valid = false;
+      } else {
+        isoDate = parseDateInput(rawDate);
+      }
+
+      if (!valid) {
+        errorSummaryShown = true;
+        renderErrorSummary();
+        errorSummaryEl.focus();
+        return null;
+      }
+
+      return {
+        name: formatName(nameInput.value),
+        amount,
+        currency: currencyInput.value,
+        period: normalizePeriod(periodInput.value),
+        nextDate: isoDate,
+        payment: normalizePaymentCategory(paymentInput.value),
+        paymentDetail: paymentDetailInput.value.trim(),
+        note: normalizeNote(noteInput.value)
+      };
+    }
+
+    function saveSubscription() {
+      const subscription = validateForm();
+      if (!subscription) return;
+
+      const wasEditing = Boolean(editingId);
+      if (editingId) {
+        updateSubscription(editingId, subscription);
+      } else {
+        addSubscription(subscription);
+      }
+
+      render();
+      closeModal();
+      announce(
+        wasEditing
+          ? `Подписка «${subscription.name}» сохранена`
+          : `Подписка «${subscription.name}» добавлена`
+      );
+    }
+
+    function archiveSubscription(id) {
+      const item = getAllSubscriptions().find(
+        (subscription) => subscription.id === id && subscription.status === STATUS_ACTIVE
+      );
+      if (!item) return;
+
+      updateSubscription(id, { status: STATUS_ARCHIVED });
+      render();
+      closeCard({ focusArchive: true });
+      announce(`Подписка «${formatName(item.name)}» перемещена в архив`);
+    }
+
+    cardEditBtn.addEventListener("click", () => {
+      if (cardItemId) openEditModal(cardItemId, { returnToCard: true });
+    });
+
+    cardArchiveBtn.addEventListener("click", () => {
+      if (cardItemId) archiveSubscription(cardItemId);
+    });
+
+    cardDeleteBtn.addEventListener("click", () => {
+      if (!cardItemId) return;
+      const id = cardItemId;
+      if (!window.confirm("Удалить навсегда?")) return;
+
+      const item = getAllSubscriptions().find((subscription) => subscription.id === id);
+      if (!item) return;
+      deleteSubscriptionForever(id);
+      render();
+      closeCard();
+      announce(`Подписка «${formatName(item.name)}» удалена навсегда`);
+    });
+
+    closeCardBtn.addEventListener("click", () => closeCard());
+
+    cardBackdrop.addEventListener("click", (event) => {
+      if (event.target === cardBackdrop) closeCard();
+    });
+
+    paymentInput.addEventListener("change", updatePaymentPlaceholder);
+
+    saveBtn.addEventListener("click", saveSubscription);
+
+    amountInput.addEventListener("input", () => {
+      const sanitized = sanitizeAmountValue(amountInput.value);
+      if (sanitized !== amountInput.value) amountInput.value = sanitized;
+
+      const raw = sanitized.trim();
+      if (raw === "") {
+        clearFieldError("amount");
+        return;
+      }
+
+      const amountError = amountFormatError(raw);
+      if (amountError) {
+        setError("amount", amountError);
+      } else {
+        clearFieldError("amount");
+      }
+    });
+
+    amountInput.addEventListener("blur", () => {
+      if (modalBackdrop.hidden) return;
+      const raw = amountInput.value.trim();
+      const message = raw === "" ? "Введите сумму" : amountFormatError(raw);
+      if (message) setError("amount", message);
+      else clearFieldError("amount");
+    });
+
+    nameInput.addEventListener("blur", () => {
+      if (modalBackdrop.hidden) return;
+      const message = nameErrorMessage();
+      if (message) setError("name", message);
+      else clearFieldError("name");
+    });
+
+    nameInput.addEventListener("input", () => {
+      if (errors.name.textContent === "") return;
+      const message = nameErrorMessage();
+      if (message) setError("name", message);
+      else clearFieldError("name");
+    });
+
+    function validateDateField() {
+      if (modalBackdrop.hidden) return;
+      const message = dateErrorMessage();
+      if (message) setError("nextDate", message);
+      else clearFieldError("nextDate");
+    }
+
+    dateInput.addEventListener("blur", validateDateField);
+    dateInput.addEventListener("change", validateDateField);
+
+    dateInput.addEventListener("input", () => {
+      if (errors.nextDate.textContent === "") return;
+      const message = dateErrorMessage();
+      if (message) setError("nextDate", message);
+      else clearFieldError("nextDate");
+    });
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      saveSubscription();
+    });
+
+    form.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && event.target.tagName === "INPUT") {
+        event.preventDefault();
+        saveSubscription();
+      }
+    });
+
+    function applyTheme(theme) {
+      document.documentElement.dataset.theme = theme;
+      if (themeColorMeta) {
+        themeColorMeta.setAttribute("content", theme === "dark" ? "#000000" : "#ffffff");
+      }
+      themeToggle.setAttribute("aria-pressed", theme === "dark" ? "true" : "false");
+    }
+
+    function loadTheme() {
+      try {
+        return localStorage.getItem(THEME_KEY) === "dark" ? "dark" : "light";
+      } catch (error) {
+        return "light";
+      }
+    }
+
+    let currentTheme = loadTheme();
+    applyTheme(currentTheme);
+
+    themeToggle.addEventListener("click", () => {
+      currentTheme = currentTheme === "dark" ? "light" : "dark";
+      applyTheme(currentTheme);
+      try {
+        localStorage.setItem(THEME_KEY, currentTheme);
+      } catch (error) {
+        // Если localStorage недоступен, тема переключится до перезагрузки.
+      }
+    });
+
+    function syncUrlState() {
+      try {
+        const params = new URLSearchParams(location.search);
+        if (statsMonth === "next") params.set("period", "next");
+        else params.delete("period");
+
+        if (archiveOpen && listEl.querySelector(".archive")) params.set("archive", "1");
+        else params.delete("archive");
+
+        const query = params.toString();
+        history.replaceState(null, "", `${location.pathname}${query ? `?${query}` : ""}${location.hash}`);
+      } catch (error) {
+        // На file:// или при запрете истории состояние остаётся в памяти.
+      }
+    }
+
+    function applyPeriodUi() {
+      periodBtns.forEach((item) => {
+        const active = item.dataset.month === statsMonth;
+        item.classList.toggle("active", active);
+        item.setAttribute("aria-pressed", active ? "true" : "false");
+      });
+    }
+
+    periodBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const month = btn.dataset.month === "next" ? "next" : "current";
+        if (month === statsMonth) return;
+        statsMonth = month;
+        applyPeriodUi();
+        const activeItems = getAllSubscriptions().filter((item) => item.status === STATUS_ACTIVE);
+        renderStats(activeItems);
+        syncUrlState();
+        const label = statsMonth === "next" ? "Следующий месяц" : "Этот месяц";
+        announce(`${label}: ${monthSumEl.textContent}`);
+      });
+    });
+
+    window.addEventListener("beforeunload", (event) => {
+      if (modalBackdrop.hidden || !isFormDirty()) return;
+      event.preventDefault();
+      event.returnValue = "";
+    });
+
+    addBtn.addEventListener("click", openModal);
+    closeModalBtn.addEventListener("click", requestCloseModal);
+    cancelBtn.addEventListener("click", requestCloseModal);
+
+    document.addEventListener("keydown", (event) => {
+      if (!modalBackdrop.hidden) {
+        if (event.key === "Tab") {
+          trapFocus(modalEl, event);
+          return;
+        }
+        if (event.key === "Escape") requestCloseModal();
+        return;
+      }
+
+      if (!cardBackdrop.hidden) {
+        if (event.key === "Tab") {
+          trapFocus(cardModal, event);
+          return;
+        }
+        if (event.key === "Escape") closeCard();
+      }
+    });
+
+    applyPeriodUi();
+    render();
+    syncUrlState();
+  </script>
+</body>
+</html>

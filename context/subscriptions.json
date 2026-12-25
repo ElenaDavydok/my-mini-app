@@ -1,0 +1,10 @@
+[
+  { "name": "иви", "amount": 399, "currency": "RUB", "period": "monthly", "note": "", "nextDate": "2027-01-09", "payment": "Карта МИР", "paymentDetail": "ВТБ" },
+  { "name": "амедиатека", "amount": 299, "currency": "RUB", "period": "monthly", "note": "", "nextDate": "2027-01-09", "payment": "Карта МИР", "paymentDetail": "Т-Банк" },
+  { "name": "2sub.movie", "amount": 2400, "currency": "RUB", "period": "monthly", "note": "", "nextDate": "2027-07-29", "payment": "Карта МИР", "paymentDetail": "Альфа-Банк" },
+  { "name": "syntx.ai", "amount": 6.23, "currency": "EUR", "period": "monthly", "note": "", "nextDate": "2027-05-01", "payment": "Зарубежная карта", "paymentDetail": "" },
+  { "name": "ростелеком", "amount": 600, "currency": "RUB", "period": "monthly", "note": "", "nextDate": "2026-12-24", "payment": "Карта МИР", "paymentDetail": "ВТБ" },
+  { "name": "плати по миру", "amount": 1900, "currency": "RUB", "period": "monthly", "note": "", "nextDate": "2026-12-12", "payment": "Карта МИР", "paymentDetail": "Т-Банк", "status": "archived" },
+  { "name": "yazio", "amount": 900, "currency": "RUB", "period": "monthly", "note": "", "nextDate": "2026-12-26", "payment": "Телефон", "paymentDetail": "МТС" },
+  { "name": "нейронки", "amount": 20, "currency": "USD", "period": "monthly", "note": "", "nextDate": "2027-01-10", "payment": "Зарубежная карта", "paymentDetail": "Visa" }
+]
