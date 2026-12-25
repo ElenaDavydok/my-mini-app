@@ -1557,6 +1557,11 @@
             <option value="other">Другое</option>
           </select>
         </div>
+        <div class="field" id="periodOtherField" hidden>
+          <label for="periodOther">Свой вариант периодичности</label>
+          <input id="periodOther" name="periodOther" type="text" autocomplete="off" maxlength="40" placeholder="Например, раз в квартал" aria-describedby="periodOtherError">
+          <span class="error" id="periodOtherError" role="alert"></span>
+        </div>
         <div class="field">
           <label for="nextDate">Дата следующего списания</label>
           <input id="nextDate" name="nextDate" type="date" aria-describedby="nextDateError">
@@ -1572,8 +1577,9 @@
           </select>
         </div>
         <div class="field" id="paymentDetailField">
-          <label for="paymentDetail">Банк или сервис</label>
-          <input id="paymentDetail" name="paymentDetail" type="text" autocomplete="off" maxlength="40" placeholder="ВТБ, Т-Банк, МТС…">
+          <label for="paymentDetail" id="paymentDetailLabel">Банк или сервис</label>
+          <input id="paymentDetail" name="paymentDetail" type="text" autocomplete="off" maxlength="40" placeholder="ВТБ, Т-Банк, МТС…" aria-describedby="paymentDetailError">
+          <span class="error" id="paymentDetailError" role="alert"></span>
         </div>
         <div class="field">
           <label for="note">Примечание</label>
@@ -1678,6 +1684,11 @@
       [PERIOD_OTHER]: "Другое"
     };
     const DEFAULT_PERIOD = PERIOD_MONTHLY;
+    const PAYMENT_OTHER = "Другое";
+    const PAYMENT_DETAIL_LABELS = {
+      [PAYMENT_OTHER]: "Свой вариант оплаты"
+    };
+    const PERIOD_DETAIL_MAX_LENGTH = 40;
     const NOTE_MAX_LENGTH = 120;
     const CURRENCY_ORDER = ["RUB", "USD", "EUR", "KZT", "CNY"];
     const AMOUNT_MIN = 1;
@@ -1818,14 +1829,19 @@
     const amountInput = document.getElementById("amount");
     const currencyInput = document.getElementById("currency");
     const periodInput = document.getElementById("period");
+    const periodOtherFieldEl = document.getElementById("periodOtherField");
+    const periodOtherInput = document.getElementById("periodOther");
     const dateInput = document.getElementById("nextDate");
     const paymentInput = document.getElementById("payment");
     const paymentDetailInput = document.getElementById("paymentDetail");
+    const paymentDetailLabelEl = document.getElementById("paymentDetailLabel");
     const noteInput = document.getElementById("note");
     const errors = {
       name: document.getElementById("nameError"),
       amount: document.getElementById("amountError"),
-      nextDate: document.getElementById("nextDateError")
+      periodOther: document.getElementById("periodOtherError"),
+      nextDate: document.getElementById("nextDateError"),
+      paymentDetail: document.getElementById("paymentDetailError")
     };
     const errorSummaryEl = document.getElementById("errorSummary");
     const errorSummaryListEl = document.getElementById("errorSummaryList");
@@ -2014,6 +2030,10 @@
       return PERIODS.includes(value) ? value : DEFAULT_PERIOD;
     }
 
+    function normalizePeriodDetail(value) {
+      return typeof value === "string" ? value.trim().slice(0, PERIOD_DETAIL_MAX_LENGTH) : "";
+    }
+
     function normalizeNote(value) {
       return typeof value === "string" ? value.trim().slice(0, NOTE_MAX_LENGTH) : "";
     }
@@ -2032,6 +2052,7 @@
         amount: item.amount,
         currency: normalizeCurrency(item.currency),
         period: normalizePeriod(item.period),
+        periodDetail: normalizePeriodDetail(item.periodDetail),
         note: normalizeNote(item.note),
         nextDate: item.nextDate,
         payment: normalizePaymentCategory(item.payment),
@@ -2057,6 +2078,7 @@
           rawItem.amount !== normalized.amount ||
           rawItem.currency !== normalized.currency ||
           rawItem.period !== normalized.period ||
+          rawItem.periodDetail !== normalized.periodDetail ||
           rawItem.note !== normalized.note ||
           rawItem.nextDate !== normalized.nextDate ||
           rawItem.payment !== normalized.payment ||
@@ -2073,7 +2095,13 @@
     }
 
     function paymentLabel(item) {
+      if (item.payment === PAYMENT_OTHER && item.paymentDetail) return item.paymentDetail;
       return item.paymentDetail ? `${item.payment} · ${item.paymentDetail}` : item.payment;
+    }
+
+    function periodLabel(item) {
+      if (item.period === PERIOD_OTHER && item.periodDetail) return item.periodDetail;
+      return PERIOD_LABELS[item.period] || PERIOD_LABELS[DEFAULT_PERIOD];
     }
 
     function getAllSubscriptions() {
@@ -2484,6 +2512,8 @@
     function fieldInput(field) {
       if (field === "name") return nameInput;
       if (field === "amount") return amountInput;
+      if (field === "periodOther") return periodOtherInput;
+      if (field === "paymentDetail") return paymentDetailInput;
       return dateInput;
     }
 
@@ -2514,7 +2544,7 @@
       Object.values(errors).forEach((el) => {
         el.textContent = "";
       });
-      [nameInput, amountInput, dateInput].forEach((el) => {
+      [nameInput, amountInput, periodOtherInput, dateInput, paymentDetailInput].forEach((el) => {
         el.removeAttribute("aria-invalid");
       });
       errorSummaryShown = false;
@@ -2541,8 +2571,19 @@
     let cardItemId = null;
     let formReturnToCard = false;
 
-    function updatePaymentPlaceholder() {
-      paymentDetailInput.placeholder = PAYMENT_PLACEHOLDERS[paymentInput.value] || "Введите банк или сервис";
+    function updatePaymentDetailField() {
+      const isOther = paymentInput.value === PAYMENT_OTHER;
+      paymentDetailLabelEl.textContent = PAYMENT_DETAIL_LABELS[paymentInput.value] || "Банк или сервис";
+      paymentDetailInput.placeholder = isOther
+        ? PAYMENT_PLACEHOLDERS[PAYMENT_OTHER]
+        : PAYMENT_PLACEHOLDERS[paymentInput.value] || "Введите банк или сервис";
+      if (!isOther) clearFieldError("paymentDetail");
+    }
+
+    function updatePeriodOtherField() {
+      const isOther = periodInput.value === PERIOD_OTHER;
+      periodOtherFieldEl.hidden = !isOther;
+      if (!isOther) clearFieldError("periodOther");
     }
 
     function resetForm() {
@@ -2550,10 +2591,12 @@
       dateInput.min = TODAY;
       currencyInput.value = "RUB";
       periodInput.value = DEFAULT_PERIOD;
+      periodOtherInput.value = "";
       paymentInput.value = DEFAULT_PAYMENT;
       paymentDetailInput.value = "";
       noteInput.value = "";
-      updatePaymentPlaceholder();
+      updatePaymentDetailField();
+      updatePeriodOtherField();
       cancelPendingSuggestionSearch();
       clearSuggestionList();
       suggestionsStatusEl.textContent = "";
@@ -2567,6 +2610,7 @@
         amountInput.value,
         currencyInput.value,
         periodInput.value,
+        periodOtherInput.value.trim(),
         dateInput.value,
         paymentInput.value,
         paymentDetailInput.value.trim(),
@@ -2602,7 +2646,7 @@
       cardTitle.textContent = formatName(item.name);
       cardAmount.textContent = formatAmount(item.amount, item.currency);
       cardDate.textContent = formatDate(item.nextDate);
-      cardPeriod.textContent = PERIOD_LABELS[item.period] || PERIOD_LABELS[DEFAULT_PERIOD];
+      cardPeriod.textContent = periodLabel(item);
       const days = daysUntil(item.nextDate);
       cardStatus.textContent = relativeStatusLabel(days);
       cardStatus.className = `status-badge ${statusKind(days)}`;
@@ -2678,11 +2722,13 @@
       amountInput.value = String(item.amount);
       currencyInput.value = item.currency;
       periodInput.value = item.period;
+      periodOtherInput.value = item.periodDetail;
+      updatePeriodOtherField();
       dateInput.value = item.nextDate;
       paymentInput.value = item.payment;
       paymentDetailInput.value = item.paymentDetail;
       noteInput.value = item.note;
-      updatePaymentPlaceholder();
+      updatePaymentDetailField();
       cardBackdrop.hidden = true;
       modalBackdrop.hidden = false;
       appEl.inert = true;
@@ -2822,6 +2868,12 @@
         }
       }
 
+      const period = normalizePeriod(periodInput.value);
+      if (period === PERIOD_OTHER && periodOtherInput.value.trim() === "") {
+        setError("periodOther", "Напишите свою периодичность");
+        valid = false;
+      }
+
       const rawDate = dateInput.value.trim();
       const dateError = dateErrorMessage();
       let isoDate = null;
@@ -2830,6 +2882,12 @@
         valid = false;
       } else {
         isoDate = parseDateInput(rawDate);
+      }
+
+      const payment = normalizePaymentCategory(paymentInput.value);
+      if (payment === PAYMENT_OTHER && paymentDetailInput.value.trim() === "") {
+        setError("paymentDetail", "Напишите свой вариант оплаты");
+        valid = false;
       }
 
       if (!valid) {
@@ -2843,9 +2901,10 @@
         name: formatName(nameInput.value),
         amount,
         currency: currencyInput.value,
-        period: normalizePeriod(periodInput.value),
+        period,
+        periodDetail: period === PERIOD_OTHER ? normalizePeriodDetail(periodOtherInput.value) : "",
         nextDate: isoDate,
-        payment: normalizePaymentCategory(paymentInput.value),
+        payment,
         paymentDetail: paymentDetailInput.value.trim(),
         note: normalizeNote(noteInput.value),
         icon: pickedIcon ? pickedIcon.url : "",
@@ -2912,7 +2971,16 @@
       if (event.target === cardBackdrop) closeCard();
     });
 
-    paymentInput.addEventListener("change", updatePaymentPlaceholder);
+    paymentInput.addEventListener("change", updatePaymentDetailField);
+    periodInput.addEventListener("change", updatePeriodOtherField);
+
+    periodOtherInput.addEventListener("input", () => {
+      if (periodOtherInput.value.trim() !== "") clearFieldError("periodOther");
+    });
+
+    paymentDetailInput.addEventListener("input", () => {
+      if (paymentDetailInput.value.trim() !== "") clearFieldError("paymentDetail");
+    });
 
     saveBtn.addEventListener("click", saveSubscription);
 
