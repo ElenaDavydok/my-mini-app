@@ -417,6 +417,20 @@
       border-radius: 0;
     }
 
+    .app.is-empty .stats,
+    .app.is-empty .upcoming {
+      display: none;
+    }
+
+    .app.is-empty .list-card {
+      flex: 0 0 auto;
+      margin-top: auto;
+    }
+
+    .app.is-empty .add-btn {
+      margin-bottom: auto;
+    }
+
     .list {
       flex: 1;
       min-height: 0;
@@ -536,8 +550,8 @@
     }
 
     .empty {
-      margin: auto 0;
-      padding: 28px 16px;
+      margin: 0;
+      padding: 0 16px;
       text-align: center;
       color: var(--muted);
     }
@@ -587,15 +601,6 @@
 
     .add-btn:hover { background: var(--soft-border); }
     .add-btn:active { background: var(--soft-pressed); }
-
-    .add-btn.accent {
-      border-color: transparent;
-      background: var(--accent);
-      color: #fff;
-    }
-
-    .add-btn.accent:hover,
-    .add-btn.accent:active { background: var(--accent-hover); }
 
     .modal-backdrop {
       position: fixed;
@@ -1967,15 +1972,14 @@
     }
 
     function updateAddButton(itemsCount) {
-      const empty = itemsCount === 0;
-      addBtn.classList.toggle("accent", empty);
-      addBtn.textContent = empty ? "Добавить подписку" : "+ Добавить";
+      addBtn.textContent = itemsCount === 0 ? "Добавить подписку" : "+ Добавить";
     }
 
     function render() {
       const all = getAllSubscriptions();
       const active = all.filter((item) => item.status === STATUS_ACTIVE);
       const archived = all.filter((item) => item.status === STATUS_ARCHIVED);
+      appEl.classList.toggle("is-empty", active.length === 0);
       renderStats(active);
       renderBanner(active);
       renderList(active, archived);
