@@ -79,6 +79,8 @@
 
     * { box-sizing: border-box; }
 
+    [hidden] { display: none !important; }
+
     html, body { height: 100%; }
 
     body {
@@ -148,9 +150,10 @@
     html[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
 
     .stats {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+      display: flex;
+      flex-direction: column;
       gap: 10px;
+      flex: 0 0 auto;
     }
 
     .stat-card {
@@ -166,16 +169,6 @@
       color: var(--text);
       font: inherit;
       text-align: left;
-    }
-
-    .stat-count .stat-value {
-      font-size: 26px;
-      line-height: 1.1;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .stat-month {
-      grid-column: 1 / -1;
     }
 
     .stat-label {
@@ -195,22 +188,49 @@
       font-variant-numeric: tabular-nums;
     }
 
+    .stat-overview-row {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 2px 7px;
+      min-width: 0;
+    }
+
+    .stat-overview-count {
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.25;
+      letter-spacing: -0.01em;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .stat-overview-dot {
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1;
+    }
+
+    .stat-overview-year {
+      min-width: 0;
+      font-size: 17px;
+      font-weight: 650;
+      line-height: 1.3;
+      letter-spacing: -0.01em;
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+    }
+
+    .stat-overview .stat-note {
+      display: block;
+      margin-top: 4px;
+    }
+
     .stat-sum-row {
       display: flex;
       align-items: baseline;
       flex-wrap: wrap;
       gap: 2px 6px;
-    }
-
-    .stat-year .stat-value {
-      font-size: 17px;
-      line-height: 1.3;
-      overflow-wrap: anywhere;
-    }
-
-    .stat-year .stat-note {
-      display: block;
-      margin-top: 4px;
     }
 
     .stat-month .stat-value {
@@ -430,7 +450,8 @@
     }
 
     .app.is-empty .stats,
-    .app.is-empty .upcoming {
+    .app.is-empty .upcoming,
+    .app.is-empty .bottom-hint {
       display: none;
     }
 
@@ -613,6 +634,17 @@
 
     .add-btn:hover { background: var(--soft-border); }
     .add-btn:active { background: var(--soft-pressed); }
+
+    .bottom-hint {
+      flex: 0 0 auto;
+      margin: auto 0 0;
+      padding: 0 8px 2px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.4;
+      text-align: center;
+      text-wrap: balance;
+    }
 
     .modal-backdrop {
       position: fixed;
@@ -1209,21 +1241,21 @@
       </button>
     </div>
     <div class="stats">
-      <div class="stat-card stat-count">
-        <span class="stat-label">Активных подписок</span>
-        <span id="activeCount" class="stat-value">0</span>
-      </div>
-      <div class="stat-card stat-year">
-        <span class="stat-label">Стоимость за год</span>
-        <span id="yearSum" class="stat-value">—</span>
+      <div class="stat-card stat-overview">
+        <div class="stat-overview-row">
+          <span id="activeSummary" class="stat-overview-count">0 активных</span>
+          <span class="stat-overview-dot" aria-hidden="true">·</span>
+          <span id="yearSummary" class="stat-overview-year">0 ₽ в год</span>
+        </div>
         <span id="yearCurrencyNote" class="stat-note" hidden>в разных валютах</span>
       </div>
       <div class="stat-card stat-month">
         <span class="stat-label">Сумма списаний</span>
-        <div class="stat-sum-row">
+        <div class="stat-sum-row" id="monthSumRow">
           <span id="monthSum" class="stat-value">—</span>
-          <span id="monthPeriod" class="stat-period">за декабрь</span>
+          <span id="monthPeriod" class="stat-period">Декабрь 2026</span>
         </div>
+        <div id="monthEmpty" class="stat-value" hidden>В декабре списаний нет</div>
         <div class="stat-foot">
           <div class="period-toggle" role="group" aria-label="За какой месяц">
             <button class="period-btn active" type="button" data-month="current" aria-pressed="true">Текущий месяц</button>
@@ -1241,6 +1273,7 @@
       <div id="list" class="list"></div>
     </div>
     <button id="addBtn" class="add-btn" type="button">+ Добавить</button>
+    <p id="bottomHint" class="bottom-hint">Добавь подписку — и увидишь, сколько платишь</p>
   </div>
 
   <div id="modalBackdrop" class="modal-backdrop" hidden>
@@ -1510,11 +1543,13 @@
     const themeToggle = document.getElementById("themeToggle");
     const bannerEl = document.getElementById("banner");
     const listEl = document.getElementById("list");
-    const activeCountEl = document.getElementById("activeCount");
-    const yearSumEl = document.getElementById("yearSum");
+    const activeSummaryEl = document.getElementById("activeSummary");
+    const yearSummaryEl = document.getElementById("yearSummary");
     const yearCurrencyNoteEl = document.getElementById("yearCurrencyNote");
+    const monthSumRow = document.getElementById("monthSumRow");
     const monthSumEl = document.getElementById("monthSum");
     const monthPeriodEl = document.getElementById("monthPeriod");
+    const monthEmptyEl = document.getElementById("monthEmpty");
     const monthCurrencyNoteEl = document.getElementById("monthCurrencyNote");
     const periodBtns = [...document.querySelectorAll(".period-btn")];
     const addBtn = document.getElementById("addBtn");
@@ -1579,7 +1614,6 @@
       year: "numeric",
       timeZone: "UTC"
     });
-    const monthFormatter = new Intl.DateTimeFormat("ru-RU", { month: "long", timeZone: "UTC" });
     const pluralRules = new Intl.PluralRules("ru-RU");
     const amountFormatter = new Intl.NumberFormat("ru-RU", {
       maximumFractionDigits: 2,
@@ -1920,6 +1954,15 @@
       bannerEl.hidden = false;
     }
 
+    const MONTHS_NOMINATIVE = [
+      "Январь", "Февраль", "Март", "Апрель", "Май", "Июнь",
+      "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"
+    ];
+    const MONTHS_PREPOSITIONAL = [
+      "январе", "феврале", "марте", "апреле", "мае", "июне",
+      "июле", "августе", "сентябре", "октябре", "ноябре", "декабре"
+    ];
+
     function monthKeyFromDate(date) {
       return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
     }
@@ -1943,24 +1986,40 @@
         .map((currency) => formatAmount(Number(totals[currency].toFixed(2)), currency));
     }
 
+    function activeCountLabel(count) {
+      const plural = pluralRules.select(count);
+      const word = plural === "one" ? "активная" : plural === "few" ? "активные" : "активных";
+      return `${count}${NO_BREAK_SPACE}${word}`;
+    }
+
     function renderStats(items) {
-      activeCountEl.textContent = String(items.length);
+      activeSummaryEl.textContent = activeCountLabel(items.length);
 
       const yearParts = formatCurrencyTotals(items, (item) => {
         if (item.period === PERIOD_YEARLY) return item.amount;
         if (item.period === PERIOD_MONTHLY) return item.amount * 12;
         return 0;
       });
-      yearSumEl.textContent = yearParts.length ? yearParts.join(" / ") : "0 ₽";
+      const yearText = yearParts.length ? yearParts.join(" / ") : "0 ₽";
+      yearSummaryEl.textContent = `${yearText}${NO_BREAK_SPACE}в год`;
       yearCurrencyNoteEl.hidden = yearParts.length < 2;
 
       const monthDate = selectedMonthDate();
       const monthKey = monthKeyFromDate(monthDate);
       const monthItems = items.filter((item) => item.nextDate.slice(0, 7) === monthKey);
       const monthParts = formatCurrencyTotals(monthItems, (item) => item.amount);
-      monthSumEl.textContent = monthParts.length ? monthParts.join(" / ") : "0 ₽";
       monthCurrencyNoteEl.hidden = monthParts.length < 2;
-      monthPeriodEl.textContent = `за ${monthFormatter.format(monthDate)}`;
+      monthPeriodEl.textContent = `${MONTHS_NOMINATIVE[monthDate.getUTCMonth()]} ${monthDate.getUTCFullYear()}`;
+
+      if (monthParts.length) {
+        monthSumRow.hidden = false;
+        monthEmptyEl.hidden = true;
+        monthSumEl.textContent = monthParts.join(" / ");
+      } else {
+        monthSumRow.hidden = true;
+        monthEmptyEl.hidden = false;
+        monthEmptyEl.textContent = `В ${MONTHS_PREPOSITIONAL[monthDate.getUTCMonth()]} списаний нет`;
+      }
     }
 
     function createNoteLine(note) {
@@ -3116,7 +3175,8 @@
         renderStats(activeItems);
         syncUrlState();
         const label = statsMonth === "next" ? "Следующий месяц" : "Текущий месяц";
-        announce(`${label}: ${monthSumEl.textContent}`);
+        const summaryText = monthSumRow.hidden ? "списаний нет" : monthSumEl.textContent;
+        announce(`${label}: ${summaryText}`);
       });
     });
 
