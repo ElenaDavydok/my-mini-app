@@ -2044,6 +2044,7 @@
     }
 
     let editingId = null;
+    let editingOriginalDate = null;
     let initialFormState = "";
     let cardItemId = null;
     let formReturnToCard = false;
@@ -2054,6 +2055,7 @@
 
     function resetForm() {
       form.reset();
+      dateInput.min = TODAY;
       currencyInput.value = "RUB";
       periodInput.value = DEFAULT_PERIOD;
       paymentInput.value = DEFAULT_PAYMENT;
@@ -2142,6 +2144,7 @@
     function openModal() {
       rememberFocus();
       editingId = null;
+      editingOriginalDate = null;
       formReturnToCard = false;
       cardItemId = null;
       modalTitle.textContent = "Добавить подписку";
@@ -2167,6 +2170,7 @@
       }
 
       editingId = id;
+      editingOriginalDate = item.nextDate;
       modalTitle.textContent = "Редактировать подписку";
       resetForm();
       nameInput.value = formatName(item.name);
@@ -2188,6 +2192,7 @@
     function closeModal() {
       modalBackdrop.hidden = true;
       editingId = null;
+      editingOriginalDate = null;
       modalTitle.textContent = "Добавить подписку";
       resetForm();
       initialFormState = "";
@@ -2282,8 +2287,13 @@
 
     function dateErrorMessage() {
       const rawDate = dateInput.value.trim();
-      if (rawDate === "") return "Выберите дату следующего списания";
-      return parseDateInput(rawDate) ? null : "Выберите дату следующего списания";
+      const isoDate = rawDate === "" ? null : parseDateInput(rawDate);
+      if (!isoDate) return "Выберите дату следующего списания";
+      if (isoDate < TODAY) {
+        const keepSavedDate = Boolean(editingId) && isoDate === editingOriginalDate;
+        if (!keepSavedDate) return "Дата списания не может быть в прошлом";
+      }
+      return null;
     }
 
     function validateForm() {
