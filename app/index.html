@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#ffffff">
-  <meta name="description" content="Контроль подписок: список, ближайшие списания, годовая сумма и траты в этом и следующем месяце.">
+  <meta name="description" content="Контроль подписок: список, ближайшие списания, сумма в год и сумма списаний за текущий или следующий месяц.">
   <title>Все подписки под контролем</title>
   <style>
     :root {
@@ -1072,14 +1072,14 @@
         <span id="yearCurrencyNote" class="stat-note" hidden>в разных валютах</span>
       </div>
       <div class="stat-card stat-month">
-        <span class="stat-label">Текущий месяц</span>
+        <span class="stat-label">Сумма списаний</span>
         <div class="stat-sum-row">
           <span id="monthSum" class="stat-value">—</span>
           <span id="monthPeriod" class="stat-period">за декабрь</span>
         </div>
         <div class="stat-foot">
-          <div class="period-toggle" role="group" aria-label="Месяц суммы">
-            <button class="period-btn active" type="button" data-month="current" aria-pressed="true">Этот месяц</button>
+          <div class="period-toggle" role="group" aria-label="За какой месяц">
+            <button class="period-btn active" type="button" data-month="current" aria-pressed="true">Текущий месяц</button>
             <button class="period-btn" type="button" data-month="next" aria-pressed="false">Следующий месяц</button>
           </div>
           <span id="monthCurrencyNote" class="stat-note" hidden>в разных валютах</span>
@@ -2544,7 +2544,7 @@
         const activeItems = getAllSubscriptions().filter((item) => item.status === STATUS_ACTIVE);
         renderStats(activeItems);
         syncUrlState();
-        const label = statsMonth === "next" ? "Следующий месяц" : "Этот месяц";
+        const label = statsMonth === "next" ? "Следующий месяц" : "Текущий месяц";
         announce(`${label}: ${monthSumEl.textContent}`);
       });
     });
