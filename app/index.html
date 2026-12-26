@@ -1607,7 +1607,7 @@
         </div>
         <div class="field">
           <label for="nextDate">Дата следующего списания</label>
-          <input id="nextDate" name="nextDate" type="date" aria-describedby="nextDateError">
+          <input id="nextDate" name="nextDate" type="date" min="2026-12-24" max="2050-12-31" aria-describedby="nextDateError">
           <span class="error" id="nextDateError" role="alert"></span>
         </div>
         <div class="field">
@@ -1695,6 +1695,7 @@
     ];
 
     const TODAY = "2026-12-24";
+    const MAX_DATE = "2050-12-31";
     const STORAGE_KEY = "subscriptions";
     const LEGACY_ADDED_KEY = "subscriptions_added_v1";
     const LEGACY_EDITS_KEY = "subscriptions_edits_v1";
@@ -2632,6 +2633,7 @@
     function resetForm() {
       form.reset();
       dateInput.min = TODAY;
+      dateInput.max = MAX_DATE;
       currencyInput.value = "RUB";
       periodInput.value = DEFAULT_PERIOD;
       periodOtherInput.value = "";
@@ -2879,10 +2881,9 @@
       const rawDate = dateInput.value.trim();
       const isoDate = rawDate === "" ? null : parseDateInput(rawDate);
       if (!isoDate) return "Выберите дату следующего списания";
-      if (isoDate < TODAY) {
-        const keepSavedDate = Boolean(editingId) && isoDate === editingOriginalDate;
-        if (!keepSavedDate) return "Дата списания не может быть в прошлом";
-      }
+      const keepSavedDate = Boolean(editingId) && isoDate === editingOriginalDate;
+      if (isoDate < TODAY && !keepSavedDate) return "Дата списания не может быть в прошлом";
+      if (isoDate > MAX_DATE && !keepSavedDate) return "Дата списания не может быть позже 2050 года";
       return null;
     }
 
